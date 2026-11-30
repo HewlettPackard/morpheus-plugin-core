@@ -122,9 +122,6 @@ public class Snapshot extends SnapshotIdentityProjection {
 		this.region = region;
 	}
 
-	/**
-	 * @return the data store associated with this snapshot, or {@code null} if this snapshot is not associated with a data store
-	 */
 	public Datastore getDatastore() {
 		return datastore;
 	}

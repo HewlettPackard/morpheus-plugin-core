@@ -384,31 +384,39 @@ public interface DatastoreTypeProvider extends PluginProvider {
 	}
 
 	/**
-	 * Optional support for snapshots of an entire data store, independent of any VM, instance, or volume snapshot.
+	 * Optional support for creating, reverting, and removing snapshots of an entire data store.
+	 * Implement this interface along with {@link DatastoreTypeProvider} to expose data store snapshot operations.
 	 * @since 1.7.0
 	 */
 	public interface SnapshotDatastoreFacet {
 		/**
-		 * Creates a point-in-time copy of the data store's backing storage.
+		 * Creates a snapshot of the data store's backing storage.
 		 * @param datastore the data store to snapshot
-		 * @return unsaved snapshot facts, including the provider's externalId and optional backing volume
+		 * @return the success state and a copy of the snapshot
 		 */
 		ServiceResponse<Snapshot> createSnapshot(Datastore datastore);
 
 		/**
-		 * Restores the entire data store, not an individual VM or volume. The implementation must reject
-		 * unsafe reverts while the data store is in use, or coordinate any required quiescing.
-		 * @param datastore the data store to restore
-		 * @param snapshot the snapshot belonging to this data store
-		 * @return the result of restoring the snapshot
+		 * Reverts the entire data store to a snapshot. Morpheus requires confirmation of the affected VMs
+		 * and verifies that they are powered off before calling this method. After a successful restore,
+		 * Morpheus attempts to restart only the VMs that were previously powered on. If this method fails,
+		 * the affected VMs remain powered off.
+		 *
+		 * The provider restores the backing storage and performs any required host or filesystem
+		 * coordination. Powered-off VMs alone do not make restoring mounted or shared storage safe.
+		 * Return success only when the data store is ready for VM access, or failure if the restore
+		 * cannot be performed safely or recovery is incomplete.
+		 * @param datastore the data store to revert the snapshot on
+		 * @param snapshot the snapshot to revert to
+		 * @return the success state and a copy of the snapshot
 		 */
 		ServiceResponse<Snapshot> revertSnapshot(Datastore datastore, Snapshot snapshot);
 
 		/**
-		 * Deletes a snapshot of the data store.
-		 * @param datastore the data store owning the snapshot
-		 * @param snapshot the snapshot to delete
-		 * @return the result of deleting the snapshot
+		 * Removes a snapshot from the data store's backing storage.
+		 * @param datastore the data store to remove the snapshot from
+		 * @param snapshot the snapshot to remove
+		 * @return the success state of the removal
 		 */
 		ServiceResponse removeSnapshot(Datastore datastore, Snapshot snapshot);
 	}
