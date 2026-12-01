@@ -381,44 +381,44 @@ public interface DatastoreTypeProvider extends PluginProvider {
 			 */
 			ServiceResponse removeSnapshot(Instance instance, Snapshot snapshot);
 		}
-	}
-
-	/**
-	 * Optional support for creating, reverting, and removing snapshots of an entire data store.
-	 * Implement this interface along with {@link DatastoreTypeProvider} to expose data store snapshot operations.
-	 * @since 1.7.0
-	 */
-	public interface SnapshotDatastoreFacet {
-		/**
-		 * Creates a snapshot of the data store's backing storage.
-		 * @param datastore the data store to snapshot
-		 * @return the success state and a copy of the snapshot
-		 */
-		ServiceResponse<Snapshot> createSnapshot(Datastore datastore);
 
 		/**
-		 * Reverts the entire data store to a snapshot. Morpheus requires confirmation of the affected VMs
-		 * and verifies that they are powered off before calling this method. After a successful restore,
-		 * Morpheus attempts to restart only the VMs that were previously powered on. If this method fails,
-		 * the affected VMs remain powered off.
-		 *
-		 * The provider restores the backing storage and performs any required host or filesystem
-		 * coordination. Powered-off VMs alone do not make restoring mounted or shared storage safe.
-		 * Return success only when the data store is ready for VM access, or failure if the restore
-		 * cannot be performed safely or recovery is incomplete.
-		 * @param datastore the data store to revert the snapshot on
-		 * @param snapshot the snapshot to revert to
-		 * @return the success state and a copy of the snapshot
+		 * Optional support for creating, reverting, and removing snapshots of an entire data store.
+		 * Implement this interface along with {@link DatastoreTypeProvider} to expose data store snapshot operations.
+		 * @since 1.7.0
 		 */
-		ServiceResponse<Snapshot> revertSnapshot(Datastore datastore, Snapshot snapshot);
+		public interface SnapshotDatastoreFacet {
+			/**
+			 * Creates a snapshot of the data store's backing storage.
+			 * @param datastore the data store to snapshot
+			 * @return the success state and a copy of the snapshot
+			 */
+			ServiceResponse<Snapshot> createSnapshot(Datastore datastore);
 
-		/**
-		 * Removes a snapshot from the data store's backing storage.
-		 * @param datastore the data store to remove the snapshot from
-		 * @param snapshot the snapshot to remove
-		 * @return the success state of the removal
-		 */
-		ServiceResponse removeSnapshot(Datastore datastore, Snapshot snapshot);
+			/**
+			 * Reverts the entire data store to a snapshot. Morpheus identifies the affected VMs
+			 * and verifies that they are powered off before calling this method. After a successful restore,
+			 * Morpheus attempts to restart only the VMs that were previously powered on. If this method fails,
+			 * the affected VMs remain powered off.
+			 *
+			 * The provider restores the backing storage and performs any required host or filesystem
+			 * coordination. Powered-off VMs alone do not make restoring mounted or shared storage safe.
+			 * Return success only when the data store is ready for VM access, or failure if the restore
+			 * cannot be performed safely or recovery is incomplete.
+			 * @param datastore the data store to revert the snapshot on
+			 * @param snapshot the snapshot to revert to
+			 * @return the success state and a copy of the snapshot
+			 */
+			ServiceResponse<Snapshot> revertSnapshot(Datastore datastore, Snapshot snapshot);
+
+			/**
+			 * Removes a snapshot from the data store's backing storage.
+			 * @param datastore the data store to remove the snapshot from
+			 * @param snapshot the snapshot to remove
+			 * @return the success state of the removal
+			 */
+			ServiceResponse removeSnapshot(Datastore datastore, Snapshot snapshot);
+		}
 	}
 
 	/**
