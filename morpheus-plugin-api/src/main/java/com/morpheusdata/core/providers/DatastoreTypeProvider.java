@@ -381,6 +381,104 @@ public interface DatastoreTypeProvider extends PluginProvider {
 			 */
 			ServiceResponse removeSnapshot(Instance instance, Snapshot snapshot);
 		}
+
+		/**
+		 * Optional datastore snapshots and temporary recovery volumes. Implement alongside
+		 * {@link DatastoreTypeProvider}; the volume and server snapshot facets are not required.
+		 *
+		 * Providers manage backing storage only. Morpheus owns filesystem preparation and mounting,
+		 * VM enumeration, file layout, selected VM recovery, power operations, and unmounting.
+		 * Recovery operations must never revert or modify the source datastore or its snapshot.
+		 *
+		 * Calls are synchronous: return success only when the requested provider operation is complete.
+		 * Morpheus schedules the work and persists recovery state before invoking the provider.
+		 * @since 1.7.0
+		 */
+		public interface SnapshotDatastoreFacet extends ComputeProvisionFacet {
+			/**
+			 * Creates a datastore snapshot. Morpheus coordinates any required workload or filesystem
+			 * quiescing; this method must not stop VMs or interpret their files.
+			 * @param datastore the source datastore
+			 * @return a new snapshot with its provider external ID; Morpheus persists the association
+			 */
+			ServiceResponse<Snapshot> createSnapshot(Datastore datastore);
+
+			/**
+			 * Removes a datastore snapshot. Morpheus blocks removal while recovery uses it, and the
+			 * provider must reject removal when dependent storage resources would be invalidated.
+			 * An already absent snapshot is a successful removal.
+			 * @param datastore the source datastore
+			 * @param snapshot the snapshot to remove
+			 * @return success only when removal is complete
+			 */
+			ServiceResponse<Void> removeSnapshot(Datastore datastore, Snapshot snapshot);
+
+			/**
+			 * Materializes a datastore snapshot as a distinct, disposable recovery volume, without
+			 * presenting it to hosts. The volume must be writable independently of the snapshot so
+			 * Morpheus can prepare the cloned filesystem if necessary. Creating it must not format,
+			 * mount, or change filesystem metadata, or modify the source storage.
+			 *
+			 * Morpheus supplies a persisted recovery volume with a non-null UUID, distinct from the
+			 * source volume. Preserve that UUID and use it as a stable provider-side correlation key.
+			 * Retries must find or complete the same recovery resource, not create another copy.
+			 * Return provider identifiers and connection metadata on the supplied volume model.
+			 * Recovery storage must have a distinct device identity; copied filesystem identities
+			 * remain Morpheus's responsibility.
+			 *
+			 * If creation fails after allocating storage, the resource must remain discoverable by
+			 * the supplied UUID for retry or removal, even if Morpheus did not receive the response.
+			 * @param datastore the source datastore
+			 * @param snapshot the source datastore snapshot
+			 * @param recoveryVolume the Morpheus-owned recovery volume identity
+			 * @return the recovery volume with its provider external ID and storage connection metadata
+			 */
+			ServiceResponse<StorageVolume> createRecoveryVolume(Datastore datastore, Snapshot snapshot, StorageVolume recoveryVolume);
+
+			/**
+			 * Presents an existing recovery volume to the specified host and performs provider-specific
+			 * connection preparation. Repeated calls for the same host and volume must be safe.
+			 * Do not mount filesystems, clear filesystem locks, or register VMs or cluster resources.
+			 * Presentation must not expose the recovery volume to additional hosts implicitly; if
+			 * host-scoped presentation is unsupported, fail without broadening access.
+			 *
+			 * This does not promise a read-only filesystem. Morpheus controls filesystem preparation
+			 * and read-only access during copying.
+			 * @param server the recovery host, not a VM being recovered
+			 * @param volume the recovery volume returned by createRecoveryVolume
+			 * @return the recovery volume with connection information sufficient for device discovery
+			 */
+			@Override
+			ServiceResponse<StorageVolume> prepareServerForVolume(ComputeServer server, StorageVolume volume);
+
+			/**
+			 * Releases provider-specific connections and presentation for this host and recovery volume.
+			 * Morpheus must first stop all consumers and verify that the filesystem is unmounted.
+			 * Do not force-unmount, release other volumes, or remove another host's presentation.
+			 * Retries, including cleanup after a partially failed presentation, must be safe;
+			 * an already absent presentation is success.
+			 * @param server the recovery host
+			 * @param volume the recovery volume
+			 * @return success only when this host's presentation has been released
+			 */
+			@Override
+			ServiceResponse<StorageVolume> releaseVolumeFromServer(ComputeServer server, StorageVolume volume);
+
+			/**
+			 * Removes only the disposable recovery storage identified by the supplied UUID and provider
+			 * identifiers. Morpheus calls this after verified unmounting and release on every host.
+			 * The provider must reject deletion while presentations remain, and must never delete the
+			 * source datastore, source volume, or source snapshot.
+			 *
+			 * Cleanup must also work using the original UUID when creation failed before returning
+			 * provider identifiers. An already absent recovery resource is success. Providers must
+			 * retain the correlation key until cleanup is complete.
+			 * @param datastore the source datastore, providing provider context only
+			 * @param recoveryVolume the recovery volume to remove, possibly without a provider external ID
+			 * @return success only when removal is complete
+			 */
+			ServiceResponse<Void> removeRecoveryVolume(Datastore datastore, StorageVolume recoveryVolume);
+		}
 	}
 
 	/**
