@@ -1,5 +1,6 @@
 package com.morpheusdata.model
 
+import com.fasterxml.jackson.databind.ObjectMapper
 import spock.lang.Specification
 import spock.lang.Unroll
 
@@ -12,7 +13,7 @@ class FirmwareTypesSpec extends Specification {
 			type: 'NIC',
 			installed: '1.0',
 			baseline: '2.0',
-			status: ConformanceStatus.NON_CONFORMANT
+			conformanceStatus: ConformanceStatus.NON_CONFORMANT
 		)
 		def inventory = new FirmwareInventory(
 			serverModel: 'ProLiant',
@@ -46,7 +47,7 @@ class FirmwareTypesSpec extends Specification {
 		component.type == 'NIC'
 		component.installed == '1.0'
 		component.baseline == '2.0'
-		component.status == ConformanceStatus.NON_CONFORMANT
+		component.conformanceStatus == ConformanceStatus.NON_CONFORMANT
 		baseline.id == 'spp-2026.06'
 		baseline.name == 'SPP'
 		baseline.version == '2026.06.0'
@@ -57,6 +58,22 @@ class FirmwareTypesSpec extends Specification {
 		result.components == [component]
 		result.conformantCount == 1
 		result.driftCount == 1
+	}
+
+	void "firmware component conformance status uses its explicit property name"() {
+		given:
+		def mapper = new ObjectMapper()
+		def component = new FirmwareComponent(conformanceStatus: ConformanceStatus.NON_CONFORMANT)
+
+		when:
+		def json = mapper.writeValueAsString(component)
+		def properties = mapper.readValue(json, Map)
+		def restored = mapper.readValue(json, FirmwareComponent)
+
+		then:
+		properties.conformanceStatus == 'NON_CONFORMANT'
+		!properties.containsKey('status')
+		restored.conformanceStatus == ConformanceStatus.NON_CONFORMANT
 	}
 
 	@Unroll

@@ -22,7 +22,7 @@ public class FirmwareComponent {
 	protected String type;        // BIOS, BMC, NIC, STORAGE_CONTROLLER, GPU, etc.
 	protected String installed;   // "14.32.1010"
 	protected String baseline;    // "14.34.1020" (null if not in baseline)
-	protected ConformanceStatus status; // CONFORMANT, NON_CONFORMANT, UNKNOWN
+	protected ConformanceStatus conformanceStatus; // CONFORMANT, NON_CONFORMANT, UNKNOWN
 
 	public String getName() { return name; }
 	public void setName(String name) { this.name = name; }
@@ -32,6 +32,6 @@ public class FirmwareComponent {
 	public void setInstalled(String installed) { this.installed = installed; }
 	public String getBaseline() { return baseline; }
 	public void setBaseline(String baseline) { this.baseline = baseline; }
-	public ConformanceStatus getStatus() { return status; }
-	public void setStatus(ConformanceStatus status) { this.status = status; }
+	public ConformanceStatus getConformanceStatus() { return conformanceStatus; }
+	public void setConformanceStatus(ConformanceStatus conformanceStatus) { this.conformanceStatus = conformanceStatus; }
 }
