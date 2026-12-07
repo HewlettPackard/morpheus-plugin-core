@@ -394,7 +394,7 @@ public interface DatastoreTypeProvider extends PluginProvider {
 		 * Morpheus schedules the work and persists recovery state before invoking the provider.
 		 * @since 1.7.0
 		 */
-		public interface SnapshotDatastoreFacet extends ComputeProvisionFacet {
+		public interface SnapshotDatastoreFacet {
 			/**
 			 * Creates a datastore snapshot. Morpheus coordinates any required workload or filesystem
 			 * quiescing; this method must not stop VMs or interpret their files.
@@ -448,7 +448,6 @@ public interface DatastoreTypeProvider extends PluginProvider {
 			 * @param volume the recovery volume returned by createRecoveryVolume
 			 * @return the recovery volume with connection information sufficient for device discovery
 			 */
-			@Override
 			ServiceResponse<StorageVolume> prepareServerForVolume(ComputeServer server, StorageVolume volume);
 
 			/**
@@ -461,7 +460,6 @@ public interface DatastoreTypeProvider extends PluginProvider {
 			 * @param volume the recovery volume
 			 * @return success only when this host's presentation has been released
 			 */
-			@Override
 			ServiceResponse<StorageVolume> releaseVolumeFromServer(ComputeServer server, StorageVolume volume);
 
 			/**
