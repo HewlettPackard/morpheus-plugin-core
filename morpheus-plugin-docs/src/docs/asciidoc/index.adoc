@@ -22,7 +22,11 @@ include::ReleaseNotes.adoc[]
 
 include::GettingStarted.adoc[]
 
+If your plugin requires another installed Morpheus plugin, see <<plugin-dependencies,Plugin Dependencies>> for the required-plugin Gradle DSL, manifest format, version bounds, and load-order behavior.
+
 include::PluginClass.adoc[]
+
+include::PluginDependencies.adoc[]
 
 include::Contexts.adoc[]
 
