@@ -1,0 +1,146 @@
+[[plugin-dependencies]]
+=== Plugin Dependencies
+
+A plugin can declare other Morpheus plugins that must be available before it can initialize. Morpheus uses these declarations to validate required versions, determine load order, report dependency issues, and prevent uninstalling a plugin that other plugins require.
+
+NOTE: Plugin dependency management is targeted for Morpheus 9.2.0. These examples require the dependency-aware `morpheus-plugin-gradle` tooling from plugin-core `1.6.0+`, including the `requiredPlugins` DSL. Update older build tooling before using this configuration; updating only the `morpheus-plugin-api` dependency does not add the DSL.
+
+==== Required Plugins vs. Library Dependencies
+
+Required plugins are runtime relationships between separately installed Morpheus plugins. They are not Gradle library dependencies:
+
+* Declare required Morpheus plugins in `morpheusPlugin.requiredPlugins`.
+* Continue declaring libraries, such as a cloud SDK, through Gradle configurations such as `implementation` so Shadow can bundle them in your plugin JAR.
+
+Declaring a required plugin does not download, install, or bundle it. All declared requirements are mandatory; there is no optional dependency flag.
+
+==== Declaring Required Plugins
+
+The following example extends an existing project with the Java, Shadow, and `com.morpheusdata.morpheus-plugin-gradle` plugins already applied.
+
+.build.gradle
+[source,groovy]
+----
+jar {
+    manifest {
+        attributes(
+            'Plugin-Class': 'com.example.SystemPlugin',
+            'Plugin-Version': project.version,
+            'Morpheus-Code': 'example-system'
+        )
+    }
+}
+
+morpheusPlugin {
+    requiredPlugins {
+        plugin('example-networking') {
+            minVersion = '2.4.0'
+            maxVersion = '3.0.0'
+        }
+
+        plugin('example-storage') {
+            minVersion = '5.1.0'
+        }
+
+        plugin('example-common')
+    }
+}
+----
+
+Each `plugin(...)` argument identifies the required plugin by its declared `Morpheus-Code`, not its display name, JAR filename, or provider code. Give each plugin a stable, unique `Morpheus-Code` and keep it consistent with the value returned by `Plugin.getCode()`.
+
+The Gradle plugin requires `Plugin-Class`, `Plugin-Version`, and `Morpheus-Code` in the declaring plugin's JAR manifest when `requiredPlugins` is configured. It rejects blank or duplicate required-plugin codes, self-dependencies, invalid version bounds, and ranges whose minimum is not lower than the maximum.
+
+==== Version Bounds
+
+[cols="1,3",options="header"]
+|===
+|Configuration |Meaning
+
+|`minVersion`
+|Optional inclusive minimum: the installed version must be greater than or equal to this value.
+
+|`maxVersion`
+|Optional exclusive maximum: the installed version must be lower than this value.
+
+|Neither bound
+|The required plugin must be available, with no version constraint.
+|===
+
+Versions use dotted numeric components, optionally followed by dot- or hyphen-separated qualifiers such as `.dev` or `-SNAPSHOT`. Compatibility compares only the numeric components, with missing components treated as zero:
+
+* `1.2`, `1.2.0`, `1.2.0.dev`, and `1.2.0-SNAPSHOT` compare equally.
+* `minVersion = '2.4.0'` and `maxVersion = '3.0.0'` accept `2.4.0` and `2.9.9`, but reject `2.3.9` and `3.0.0`.
+* `maxVersion = '3.0.0'` also rejects `3.0.0-SNAPSHOT`; qualifiers do not make a version lower than its unqualified equivalent.
+
+==== Generated Manifest
+
+Build the plugin as usual:
+
+[source,bash]
+----
+./gradlew shadowJar
+----
+
+The Morpheus Gradle plugin writes the requirements as compact JSON in the `Morpheus-Required-Plugins` attribute of `META-INF/MANIFEST.MF`. For the example above, the logical attribute value is:
+
+[source,text]
+----
+Morpheus-Required-Plugins: [{"code":"example-networking","minVersion":"2.4.0","maxVersion":"3.0.0"},{"code":"example-storage","minVersion":"5.1.0"},{"code":"example-common"}]
+----
+
+Check the manifest in the final JAR you distribute to confirm that the identity attributes and `Morpheus-Required-Plugins` are present. JAR manifest writers can fold long values across continuation lines; this is normal, and the manifest API reconstructs the complete JSON value when reading it.
+
+==== Load Order and Failures
+
+Morpheus inspects plugin metadata before loading plugin classes. A required plugin is initialized before the plugin that requires it, including transitive requirements. For example, if `example-app` requires `example-networking`, and `example-networking` requires `example-storage`, the load order is storage, networking, then app.
+
+A plugin is not initialized if a required plugin is missing, unavailable, or outside its supported version range. Plugins that depend on the failing plugin are also blocked, while independent plugins can still load.
+
+Dependency cycles, such as `example-app -> example-networking -> example-app`, are reported as load errors. Remove the circular requirement rather than relying on filenames or upload order. Cycle checks also apply when replacing a loaded plugin with a new version.
+
+Install and enable compatible required plugins before installing a dependent plugin. A dependency declaration does not automatically resolve an installation or upgrade on the administrator's behalf.
+
+==== Dependency Status in Morpheus
+
+In `Administration -> Integrations -> Plugins`, the Dependencies indicator summarizes declared requirements. Select it to view required version ranges, installed versions, and the status of each requirement.
+
+[cols="1,3",options="header"]
+|===
+|Status |Next step
+
+|Missing
+|Install the required plugin with the matching declared code.
+
+|Version too old
+|Upgrade the required plugin to at least `minVersion`.
+
+|Version too new
+|Install a compatible version below `maxVersion`, or release an updated dependent plugin after verifying compatibility with the newer version.
+
+|Disabled or Unavailable
+|Enable the required plugin or resolve its load failure.
+
+|Installing or updating
+|Wait for the operation to complete, then check the status again.
+
+|Duplicate plugin identities
+|Resolve the conflicting plugin artifacts that declare the same code.
+
+|Unable to check
+|Inspect the plugin JAR and its metadata. Unreadable or missing metadata does not mean that dependencies are satisfied.
+|===
+
+For a blocked plugin, also review its load error for a missing requirement, incompatible version, or cycle. Correct the underlying requirement before retrying the affected plugin.
+
+==== Uninstalling Plugins
+
+Morpheus blocks uninstalling a plugin while other installed plugins declare it as a requirement. The uninstall message identifies the dependent plugins that must be removed first.
+
+Remove dependents before their required plugins, reversing the dependency order. For the example chain above, remove app, then networking, then storage. Disabling a dependent plugin does not remove its declared requirement.
+
+==== Existing Plugins
+
+Existing plugins without required-plugin declarations can continue to load. Legacy `plugin.yml` and `META-INF/morpheus.properties` identity descriptors remain supported, but requirements are read from `Morpheus-Required-Plugins` in the JAR manifest.
+
+Before making a legacy plugin a dependency, ensure its metadata declares the stable plugin code and version that dependents will reference. Plugins that require it should declare that code and only the version bounds they actually support.
