@@ -199,8 +199,13 @@ public class LayoutMigrationNetworkEntry {
 	}
 
 	/**
-	 * The Layout 2.0 host backing of a network. {@code libvirtNetwork} and {@code bridge} carry the reserved names
-	 * once the appliance has recorded them on the map's {@link LayoutMigrationNetworkMap#getSwitches() switches}.
+	 * The Layout 2.0 host backing of a network.
+	 * <p>The plugin's {@code buildNetworkMapEntries} fills the reference fields: {@code kind}, {@code virtualSwitch}
+	 * (the imported switch's name), {@code segment} and {@code portGroup}, plus {@code libvirtNetwork} only where
+	 * the legacy libvirt network keeps its name (Data, Private). The reserved names do not exist in phase 0: the
+	 * appliance fills {@code libvirtNetwork} and {@code bridge} (for a {@code segmentBridge} target,
+	 * {@code hvmbrN.<vlan>}) from the map's {@link LayoutMigrationNetworkMap#getSwitches() switches} once it has
+	 * reserved the interface counters. Plugins must tolerate both fields being null.</p>
 	 */
 	public static class TargetBacking {
 		protected TargetBackingKind kind;
@@ -277,6 +282,10 @@ public class LayoutMigrationNetworkEntry {
 	/**
 	 * The change a guest NIC definition needs when its VM moves to a converted host. Null when a VM on this network
 	 * needs no change.
+	 * <p>The plugin fills {@code portGroup} and {@code removeVirtualport}. {@code networkName} is the reserved
+	 * libvirt network name of the target switch ({@code hvmnetN}); the appliance fills it from the map's
+	 * {@link LayoutMigrationNetworkMap#getSwitches() switches} once the counters are reserved, so it is null in
+	 * the entries the plugin returns.</p>
 	 */
 	public static class VmXmlChange {
 		protected String networkName;
