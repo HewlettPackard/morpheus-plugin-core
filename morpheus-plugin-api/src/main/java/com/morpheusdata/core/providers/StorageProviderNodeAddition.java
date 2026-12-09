@@ -17,6 +17,7 @@
 package com.morpheusdata.core.providers;
 
 import com.morpheusdata.model.ComputeServer;
+import com.morpheusdata.model.HostDrive;
 import com.morpheusdata.model.NodeRoleOption;
 import com.morpheusdata.model.StorageOperation;
 import com.morpheusdata.model.StorageServer;
@@ -61,6 +62,17 @@ public interface StorageProviderNodeAddition {
 	 * @return every role with its availability
 	 */
 	ServiceResponse<Collection<NodeRoleOption>> getNodeAdditionRoleConstraints(StorageServer storageServer, ComputeServer computeServer, Map opts);
+
+	/**
+	 * Reads the host and gives the candidacy verdict on every drive it reports that could be claimed
+	 * when adding this compute server to the storage cluster.
+	 *
+	 * @param storageServer the storage cluster
+	 * @param computeServer the compute server being considered for addition
+	 * @param opts additional options
+	 * @return the candidate drives with {@code candidate}, {@code eligible} and {@code candidacyReason} filled
+	 */
+	ServiceResponse<Collection<HostDrive>> listCandidateDrives(StorageServer storageServer, ComputeServer computeServer, Map opts);
 
 	/**
 	 * Adds a compute server to the storage cluster with the requested role and drives.

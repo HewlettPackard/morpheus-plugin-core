@@ -1,6 +1,7 @@
 package com.morpheusdata.core.providers
 
 import com.morpheusdata.model.ComputeServer
+import com.morpheusdata.model.HostDrive
 import com.morpheusdata.model.NodeRoleOption
 import com.morpheusdata.model.StorageOperation
 import com.morpheusdata.model.StorageServer
@@ -17,7 +18,7 @@ class StorageProviderNodeAdditionSpec extends Specification {
 		def methods = StorageProviderNodeAddition.declaredMethods.findAll { !it.synthetic }
 
 		then:
-		methods*.name as Set == ['getNodeAdditionRoleConstraints', 'addNode', 'refreshNodeAddition'] as Set
+		methods*.name as Set == ['getNodeAdditionRoleConstraints', 'listCandidateDrives', 'addNode', 'refreshNodeAddition'] as Set
 		methods.every { Modifier.isAbstract(it.modifiers) && !it.default }
 	}
 
@@ -30,6 +31,7 @@ class StorageProviderNodeAdditionSpec extends Specification {
 
 		when:
 		def options = provider.getNodeAdditionRoleConstraints(storageServer, computeServer, [:])
+		def drives = provider.listCandidateDrives(storageServer, computeServer, [:])
 		def added = provider.addNode(storageServer, computeServer, 'symmetric', ['d1', 'd2'], request)
 		def refreshed = provider.refreshNodeAddition(storageServer, new StorageOperation(code: added.data.code))
 
@@ -38,6 +40,9 @@ class StorageProviderNodeAdditionSpec extends Specification {
 		options.data*.role == ['symmetric', 'controller']
 		options.data.find { it.role == 'controller' }.available == false
 		options.data.find { it.role == 'controller' }.reason == 'quorum limit reached'
+		drives.success
+		drives.data*.uniqueId == ['wwn-1']
+		drives.data.first().eligible == true
 		added.success
 		added.data.state == StorageOperation.OpState.READY
 		added.data.opEntry*.name == ['reserving', 'claiming', 'joining', 'rebalancing']
@@ -67,6 +72,16 @@ class StorageProviderNodeAdditionSpec extends Specification {
 				new NodeRoleOption(role: 'symmetric', name: 'Symmetric', available: true, minimumDrives: 2),
 				new NodeRoleOption(role: 'controller', name: 'Controller', available: false, reason: 'quorum limit reached', minimumDrives: 0)
 			] as Collection<NodeRoleOption>)
+		}
+
+		@Override
+		ServiceResponse<Collection<HostDrive>> listCandidateDrives(StorageServer storageServer, ComputeServer computeServer, Map opts) {
+			lastStorageServer = storageServer
+			lastComputeServer = computeServer
+			def drive = new HostDrive()
+			drive.uniqueId = 'wwn-1'
+			drive.eligible = true
+			return ServiceResponse.success([drive] as Collection<HostDrive>)
 		}
 
 		@Override
