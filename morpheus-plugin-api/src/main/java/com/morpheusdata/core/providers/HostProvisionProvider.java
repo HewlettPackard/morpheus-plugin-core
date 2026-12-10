@@ -135,6 +135,22 @@ public interface HostProvisionProvider extends ComputeProvisionProvider {
 		default boolean hasConfigChanges(ComputeServer server, ResizeRequest resizeRequest, Map opts) {
 			return false;
 		}
+
+		/**
+		 * Reports provider-specific configuration differences for a server resize request. This is separate from
+		 * the boolean apply-time {@code hasConfigChanges} method.
+		 * A successful response contains a {@link ConfigChangeResponse} with {@link ConfigChange} entries for
+		 * {@code field}, {@code currentValue}, and {@code requestedValue}. Core knows the target server from this
+		 * call, so server identifiers are not required in each entry. Consumers must preserve provider errors.
+		 * @param server the server whose current configuration is being compared
+		 * @param resizeRequest the resize requested parameters
+		 * @param opts raw + additional options used to perform the comparison
+		 * @return a successful response containing an empty {@code changes} list unless overridden by the provider
+		 * @since 1.6.1
+		 */
+		default ServiceResponse<ConfigChangeResponse> getConfigChanges(ComputeServer server, ResizeRequest resizeRequest, Map opts) {
+			return ServiceResponse.success(new ConfigChangeResponse());
+		}
 	}
 
 	/**
@@ -206,6 +222,22 @@ public interface HostProvisionProvider extends ComputeProvisionProvider {
 		 */
 		default boolean hasConfigChanges(ComputeServer server, ResizeV2Request resizeRequest, Map opts) {
 			return false;
+		}
+
+		/**
+		 * Reports provider-specific configuration differences for a server resize request. This is separate from
+		 * the boolean apply-time {@code hasConfigChanges} method.
+		 * A successful response contains a {@link ConfigChangeResponse} with {@link ConfigChange} entries for
+		 * {@code field}, {@code currentValue}, and {@code requestedValue}. Core knows the target server from this
+		 * call, so server identifiers are not required in each entry. Consumers must preserve provider errors.
+		 * @param server the server whose current configuration is being compared
+		 * @param resizeRequest the resize requested parameters
+		 * @param opts raw + additional options used to perform the comparison
+		 * @return a successful response containing an empty {@code changes} list unless overridden by the provider
+		 * @since 1.6.1
+		 */
+		default ServiceResponse<ConfigChangeResponse> getConfigChanges(ComputeServer server, ResizeV2Request resizeRequest, Map opts) {
+			return ServiceResponse.success(new ConfigChangeResponse());
 		}
 
 		/**

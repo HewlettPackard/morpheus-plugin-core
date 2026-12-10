@@ -250,6 +250,26 @@ public interface WorkloadProvisionProvider extends ComputeProvisionProvider {
 		default boolean hasConfigChanges(Instance instance, Workload workload, ResizeRequest resizeRequest, Map opts) {
 			return false;
 		}
+
+		/**
+		 * Reports provider-specific configuration differences for a workload resize request.
+		 * This is separate from {@link #hasConfigChanges(Instance, Workload, ResizeRequest, Map)}, which remains an
+		 * apply-time check for submitted workload resize options.
+		 * <p>
+		 * A successful response contains a {@link ConfigChangeResponse} with {@link ConfigChange} entries for the
+		 * provider-specific {@code field}, its {@code currentValue}, and the {@code requestedValue}. Core knows the target workload and server from this
+		 * call, so entries do not need to repeat those identifiers. Consumers must preserve an unsuccessful provider
+		 * response rather than treating it as an empty successful change list.
+		 * @param instance the instance whose workload is being compared
+		 * @param workload the workload whose current configuration is being compared
+		 * @param resizeRequest the resize requested parameters
+		 * @param opts raw + additional options used to perform the comparison
+		 * @return a successful response containing an empty {@code changes} list unless overridden by the provider
+		 * @since 1.6.1
+		 */
+		default ServiceResponse<ConfigChangeResponse> getConfigChanges(Instance instance, Workload workload, ResizeRequest resizeRequest, Map opts) {
+			return ServiceResponse.success(new ConfigChangeResponse());
+		}
 	}
 
 	/**
@@ -325,6 +345,26 @@ public interface WorkloadProvisionProvider extends ComputeProvisionProvider {
 		 */
 		default boolean hasConfigChanges(Instance instance, Workload workload, ResizeV2Request resizeRequest, Map opts) {
 			return false;
+		}
+
+		/**
+		 * Reports provider-specific configuration differences for a workload resize request.
+		 * This is separate from {@link #hasConfigChanges(Instance, Workload, ResizeV2Request, Map)}, which remains an
+		 * apply-time check for submitted workload resize options.
+		 * <p>
+		 * A successful response contains a {@link ConfigChangeResponse} with {@link ConfigChange} entries for the
+		 * provider-specific {@code field}, its {@code currentValue}, and the {@code requestedValue}. Core knows the target workload and server from this
+		 * call, so entries do not need to repeat those identifiers. Consumers must preserve an unsuccessful provider
+		 * response rather than treating it as an empty successful change list.
+		 * @param instance the instance whose workload is being compared
+		 * @param workload the workload whose current configuration is being compared
+		 * @param resizeRequest the resize requested parameters
+		 * @param opts raw + additional options used to perform the comparison
+		 * @return a successful response containing an empty {@code changes} list unless overridden by the provider
+		 * @since 1.6.1
+		 */
+		default ServiceResponse<ConfigChangeResponse> getConfigChanges(Instance instance, Workload workload, ResizeV2Request resizeRequest, Map opts) {
+			return ServiceResponse.success(new ConfigChangeResponse());
 		}
 
 		/**
