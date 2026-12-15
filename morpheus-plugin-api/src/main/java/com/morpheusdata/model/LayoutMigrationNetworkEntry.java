@@ -333,6 +333,9 @@ public class LayoutMigrationNetworkEntry {
 
 	/**
 	 * Why the migration cannot start while this network is in use.
+	 * <p>
+	 * This enum is open: later releases may add codes. Consumers that switch on the code
+	 * should handle unknown values rather than assume the list is complete.
 	 */
 	public enum BlockerCode {
 		/** The network is an Overlay network, which has no Layout 2.0 path, and VMs use it. */
