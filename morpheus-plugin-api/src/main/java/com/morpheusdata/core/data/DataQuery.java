@@ -52,7 +52,7 @@ import java.util.*;
  * @since 0.15.1
  * @see DataFilter
  */
-public class DataQuery {
+public class DataQuery implements Cloneable {
 
 	/**
 	 * Specifies the User object scope for the query. This is implemented by {@link com.morpheusdata.model.User} objects.
@@ -183,6 +183,28 @@ public class DataQuery {
 	public DataQuery(AccountIdentity account, Map<String, Object> parameters) {
 		this.account = account;
 		putAll(parameters);
+	}
+
+	/**
+	 * Copies the query, preserving its runtime type and all fields, including subclass fields.
+	 * The parameter map and the filters, joins, and property-list collections are copied into
+	 * independent containers when present; null containers remain null.
+	 * Filter objects, parameter values, and user/account identities are shared with the original.
+	 *
+	 * @return a shallow copy with independent query containers
+	 */
+	@Override
+	public DataQuery clone() {
+		try {
+			DataQuery copy = (DataQuery) super.clone();
+			copy.parameters = parameters == null ? null : new ApiParameterMap<>(parameters);
+			copy.filters = filters == null ? null : new ArrayList<>(filters);
+			copy.joins = joins == null ? null : new ArrayList<>(joins);
+			copy.propertyList = propertyList == null ? null : new ArrayList<>(propertyList);
+			return copy;
+		} catch (CloneNotSupportedException e) {
+			throw new AssertionError(e);
+		}
 	}
 
 	/**
