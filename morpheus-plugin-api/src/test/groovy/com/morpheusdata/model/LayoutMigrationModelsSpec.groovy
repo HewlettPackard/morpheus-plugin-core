@@ -20,7 +20,7 @@ class LayoutMigrationModelsSpec extends Specification {
 	  "legacyBacking": { "kind": "ovsPortGroup", "bridge": "compute", "vlan": 220, "libvirtNetwork": "ovs-compute" },
 	  "targetBacking": { "kind": "portGroup", "virtualSwitch": "virtSwitch1", "segment": "compute",
 	                     "libvirtNetwork": "hvmnet1", "bridge": "hvmbr1", "portGroup": "Compute" },
-	  "vmXmlChange": { "networkName": "hvmnet1", "portGroup": "Compute", "removeVirtualport": true },
+	  "guestNicChange": { "networkName": "hvmnet1", "portGroup": "Compute", "removeVirtualport": true },
 	  "blocker": null
 	}
 	'''
@@ -43,9 +43,9 @@ class LayoutMigrationModelsSpec extends Specification {
 		entry.targetBacking.libvirtNetwork == 'hvmnet1'
 		entry.targetBacking.bridge == 'hvmbr1'
 		entry.targetBacking.portGroup == 'Compute'
-		entry.vmXmlChange.networkName == 'hvmnet1'
-		entry.vmXmlChange.portGroup == 'Compute'
-		entry.vmXmlChange.removeVirtualport
+		entry.guestNicChange.networkName == 'hvmnet1'
+		entry.guestNicChange.portGroup == 'Compute'
+		entry.guestNicChange.removeVirtualport
 		entry.blocker == null
 
 		when:
@@ -61,7 +61,7 @@ class LayoutMigrationModelsSpec extends Specification {
 		def entry = new LayoutMigrationNetworkEntry(networkId: 77L, networkName: 'Overlay1', networkTypeCode: 'hvmPortGroupOverlayNetwork')
 		entry.legacyBacking = new LayoutMigrationNetworkEntry.LegacyBacking(kind: LayoutMigrationNetworkEntry.LegacyBackingKind.OVS_VXLAN, bridge: 'overlay')
 		entry.targetBacking = new LayoutMigrationNetworkEntry.TargetBacking(kind: LayoutMigrationNetworkEntry.TargetBackingKind.NONE)
-		entry.blocker = new LayoutMigrationNetworkEntry.Blocker(code: LayoutMigrationNetworkEntry.Blocker.CODE_OVERLAY_IN_USE, reason: 'Layout 2.0 has no Overlay path', vmIds: [881L, 882L])
+		entry.blocker = new LayoutMigrationNetworkEntry.Blocker(code: LayoutMigrationNetworkEntry.BlockerCode.OVERLAY_IN_USE, reason: 'Layout 2.0 has no Overlay path')
 
 		when:
 		def wire = new JsonSlurper().parseText(mapper.writeValueAsString(entry))
@@ -69,11 +69,11 @@ class LayoutMigrationModelsSpec extends Specification {
 		then:
 		wire.legacyBacking.kind == 'ovsVxlan'
 		wire.targetBacking.kind == 'none'
-		wire.blocker == [code: 'overlayInUse', reason: 'Layout 2.0 has no Overlay path', vmIds: [881, 882]]
-		wire.vmXmlChange == null
+		wire.blocker == [code: 'overlayInUse', reason: 'Layout 2.0 has no Overlay path']
+		wire.guestNicChange == null
 
 		and:
-		mapper.readValue(mapper.writeValueAsString(entry), LayoutMigrationNetworkEntry).blocker.vmIds == [881L, 882L]
+		mapper.readValue(mapper.writeValueAsString(entry), LayoutMigrationNetworkEntry).blocker.code == LayoutMigrationNetworkEntry.BlockerCode.OVERLAY_IN_USE
 	}
 
 	def "every backing kind token round-trips"() {

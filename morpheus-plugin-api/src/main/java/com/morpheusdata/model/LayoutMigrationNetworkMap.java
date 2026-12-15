@@ -46,7 +46,7 @@ public class LayoutMigrationNetworkMap {
 	/**
 	 * The Layout 2.0 names reserved for one imported virtual switch, from the cluster's shared interface counter.
 	 * The appliance records them when it reserves the counters and resolves each entry's reserved-name fields
-	 * ({@code targetBacking.libvirtNetwork}, {@code targetBacking.bridge}, {@code vmXmlChange.networkName}) from
+	 * ({@code targetBacking.libvirtNetwork}, {@code targetBacking.bridge}, {@code guestNicChange.networkName}) from
 	 * the entry's {@code targetBacking.virtualSwitch}.
 	 */
 	public static class SwitchNames {

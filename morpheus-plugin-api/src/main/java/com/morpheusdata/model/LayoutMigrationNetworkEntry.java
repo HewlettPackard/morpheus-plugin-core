@@ -19,9 +19,6 @@ package com.morpheusdata.model;
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
 
-import java.util.ArrayList;
-import java.util.List;
-
 /**
  * One network of an HVM cluster in the Layout 1.3 to 2.0 migration network map: how the network is backed on a
  * legacy (OVS) host, how it is backed on a converted (Linux bridge) host, the change a guest NIC definition needs
@@ -38,7 +35,7 @@ import java.util.List;
  *   "legacyBacking": { "kind": "ovsPortGroup", "bridge": "compute", "vlan": 220, "libvirtNetwork": "ovs-compute" },
  *   "targetBacking": { "kind": "portGroup", "virtualSwitch": "virtSwitch1", "segment": "compute",
  *                      "libvirtNetwork": "hvmnet1", "bridge": "hvmbr1", "portGroup": "Compute" },
- *   "vmXmlChange": { "networkName": "hvmnet1", "portGroup": "Compute", "removeVirtualport": true },
+ *   "guestNicChange": { "networkName": "hvmnet1", "portGroup": "Compute", "removeVirtualport": true },
  *   "blocker": null
  * }
  * }</pre>
@@ -52,7 +49,7 @@ public class LayoutMigrationNetworkEntry {
 	protected String networkTypeCode;
 	protected LegacyBacking legacyBacking;
 	protected TargetBacking targetBacking;
-	protected VmXmlChange vmXmlChange;
+	protected GuestNicChange guestNicChange;
 	protected Blocker blocker;
 
 	/**
@@ -280,20 +277,22 @@ public class LayoutMigrationNetworkEntry {
 	}
 
 	/**
-	 * The change a guest NIC definition needs when its VM moves to a converted host. Null when a VM on this network
-	 * needs no change.
+	 * The change a guest NIC definition needs when its VM moves to a converted host: the libvirt network and port
+	 * group the NIC's source must point at, and whether its OVS virtual port binding must go. Null when a VM on
+	 * this network needs no change. How the change is applied to the guest definition is up to the component
+	 * that applies it (the VM rename module, the agent during HA recovery).
 	 * <p>The plugin fills {@code portGroup} and {@code removeVirtualport}. {@code networkName} is the reserved
-	 * libvirt network name of the target switch ({@code hvmnetN}); the appliance fills it from the map's
-	 * {@link LayoutMigrationNetworkMap#getSwitches() switches} once the counters are reserved, so it is null in
-	 * the entries the plugin returns.</p>
+	 * libvirt network name of the target switch ({@code hvmnetN}), which does not exist when the plugin builds the
+	 * entries: the appliance fills it from the map's {@link LayoutMigrationNetworkMap#getSwitches() switches} once
+	 * the counters are reserved, and ignores any value the plugin returned.</p>
 	 */
-	public static class VmXmlChange {
+	public static class GuestNicChange {
 		protected String networkName;
 		protected String portGroup;
 		protected Boolean removeVirtualport;
 
 		/**
-		 * @return the libvirt network name to write into the NIC's {@code source}
+		 * @return the libvirt network name the NIC's source must point at
 		 */
 		public String getNetworkName() {
 			return networkName;
@@ -304,7 +303,7 @@ public class LayoutMigrationNetworkEntry {
 		}
 
 		/**
-		 * @return the port group to write into the NIC's {@code source}, or null to keep none
+		 * @return the port group the NIC's source must point at, or null to keep none
 		 */
 		public String getPortGroup() {
 			return portGroup;
@@ -315,7 +314,10 @@ public class LayoutMigrationNetworkEntry {
 		}
 
 		/**
-		 * @return true when the OVS {@code <virtualport type='openvswitch'/>} element must be removed
+		 * @return true when the NIC's OVS virtual port binding must be removed, which is the case for every NIC whose
+		 * {@link LegacyBacking#getKind() legacy backing} was OVS ({@link LegacyBackingKind#OVS_PORT_GROUP},
+		 * {@link LegacyBackingKind#OVS_VXLAN}); carried explicitly so the component applying the change does not
+		 * need the legacy backing
 		 */
 		public Boolean getRemoveVirtualport() {
 			return removeVirtualport;
@@ -327,44 +329,69 @@ public class LayoutMigrationNetworkEntry {
 	}
 
 	/**
-	 * A reason the migration cannot start while this network is in use. Null when the network does not block.
+	 * Why the migration cannot start while this network is in use.
 	 */
-	public static class Blocker {
+	public enum BlockerCode {
 		/** The network is an Overlay network, which has no Layout 2.0 path, and VMs use it. */
-		public static final String CODE_OVERLAY_IN_USE = "overlayInUse";
+		OVERLAY_IN_USE("overlayInUse");
 
-		protected String code;
-		protected String reason;
-		protected List<Long> vmIds = new ArrayList<>();
+		private final String code;
+
+		BlockerCode(String code) {
+			this.code = code;
+		}
 
 		/**
-		 * @return the blocker code, for example {@link #CODE_OVERLAY_IN_USE}
+		 * @return the token used in JSON, for example {@code overlayInUse}
 		 */
+		@JsonValue
 		public String getCode() {
 			return code;
 		}
 
-		public void setCode(String code) {
+		/**
+		 * Resolves the JSON token of a blocker code.
+		 * @param code the token, for example {@code overlayInUse}
+		 * @return the blocker code
+		 * @throws IllegalArgumentException when the token is not a known code
+		 */
+		@JsonCreator
+		public static BlockerCode fromCode(String code) {
+			for(BlockerCode blockerCode : values()) {
+				if(blockerCode.code.equals(code)) {
+					return blockerCode;
+				}
+			}
+			throw new IllegalArgumentException("Unknown blocker code: " + code);
+		}
+	}
+
+	/**
+	 * A reason the migration cannot start while this network is in use. Null when the network does not block.
+	 * <p>The blocker names the network through its entry; the appliance looks up the VMs attached to the network
+	 * itself when it builds the pre-check row, as it does for a network whose provider has no facet.</p>
+	 */
+	public static class Blocker {
+		protected BlockerCode code;
+		protected String reason;
+
+		public BlockerCode getCode() {
+			return code;
+		}
+
+		public void setCode(BlockerCode code) {
 			this.code = code;
 		}
 
+		/**
+		 * @return a short operator-facing reason, for example {@code Layout 2.0 has no Overlay path}
+		 */
 		public String getReason() {
 			return reason;
 		}
 
 		public void setReason(String reason) {
 			this.reason = reason;
-		}
-
-		/**
-		 * @return the ids of the VMs ({@link ComputeServer}) attached to the network
-		 */
-		public List<Long> getVmIds() {
-			return vmIds;
-		}
-
-		public void setVmIds(List<Long> vmIds) {
-			this.vmIds = vmIds;
 		}
 	}
 
@@ -416,12 +443,12 @@ public class LayoutMigrationNetworkEntry {
 		this.targetBacking = targetBacking;
 	}
 
-	public VmXmlChange getVmXmlChange() {
-		return vmXmlChange;
+	public GuestNicChange getGuestNicChange() {
+		return guestNicChange;
 	}
 
-	public void setVmXmlChange(VmXmlChange vmXmlChange) {
-		this.vmXmlChange = vmXmlChange;
+	public void setGuestNicChange(GuestNicChange guestNicChange) {
+		this.guestNicChange = guestNicChange;
 	}
 
 	public Blocker getBlocker() {

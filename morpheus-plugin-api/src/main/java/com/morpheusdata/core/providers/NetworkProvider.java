@@ -905,7 +905,7 @@ public interface NetworkProvider extends PluginProvider, UIExtensionProvider {
 		 * Phase 0, read-only. Returns one {@link LayoutMigrationNetworkEntry} per network of this provider's types on
 		 * the cluster: its legacy host backing, its Layout 2.0 backing, the VM definition change a guest NIC needs,
 		 * and a blocker when the network has no Layout 2.0 path while VMs use it (for example an Overlay network,
-		 * blocker code {@link LayoutMigrationNetworkEntry.Blocker#CODE_OVERLAY_IN_USE}). Reserved Layout 2.0 names
+		 * blocker code {@link LayoutMigrationNetworkEntry.BlockerCode#OVERLAY_IN_USE}). Reserved Layout 2.0 names
 		 * are not known yet in this phase; the appliance reserves them per imported switch and records them on the
 		 * map before phase 8, so an entry names the switch and segment it targets rather than a counter.
 		 *
