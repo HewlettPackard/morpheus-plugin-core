@@ -26,7 +26,7 @@ import com.fasterxml.jackson.annotation.JsonValue;
  * Layout 2.0 path.
  *
  * <p>Returned by {@code NetworkProvider.MvmLayoutMigrationFacet#buildNetworkMapEntries} and carried, as JSON, inside a
- * {@link LayoutMigrationNetworkMap}. It is a value class serialized to JSON, not a database record.</p>
+ * {@link LayoutMigrationNetworkMap}.</p>
  *
  * <p>A Standard network entry as it sits in the map once the appliance has reserved the switch's names. The plugin
  * returns the same entry with {@code targetBacking.libvirtNetwork}, {@code targetBacking.bridge} and

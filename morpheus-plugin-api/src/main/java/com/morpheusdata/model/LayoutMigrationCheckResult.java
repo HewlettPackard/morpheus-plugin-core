@@ -21,8 +21,7 @@ import com.fasterxml.jackson.annotation.JsonValue;
 
 /**
  * One finding of {@code NetworkProvider.MvmLayoutMigrationFacet#verifyHostNetworks}: a graded check result with the
- * host, the detail and the fix. The appliance shows it in the pre-check dialog and the post-checks. It is a plain
- * value class.
+ * host, the detail and the fix. The appliance shows it in the pre-check dialog and the post-checks.
  *
  * @since 1.7.0
  */

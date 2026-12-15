@@ -24,7 +24,7 @@ import java.util.List;
 /**
  * The outcome of {@code NetworkProvider.MvmLayoutMigrationFacet#realizeHostNetworks} or
  * {@code removeLegacyHostNetworks} on one host: the libvirt networks created, kept, removed and failed. The
- * appliance writes it to the host network step's process event. It is a value class serialized to JSON.
+ * appliance writes it to the host network step's process event.
  *
  * <p>A host network step result on a host with one Management, one Compute and one Data network:</p>
  * <pre>{@code
