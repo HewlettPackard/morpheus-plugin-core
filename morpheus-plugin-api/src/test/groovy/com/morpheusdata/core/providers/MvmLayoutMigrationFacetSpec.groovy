@@ -60,7 +60,7 @@ class MvmLayoutMigrationFacetSpec extends Specification {
 
 		@Override
 		ServiceResponse<List<LayoutMigrationNetworkEntry>> buildNetworkMapEntries(ComputeServerGroup cluster, Collection<VirtualSwitch> importedSwitches) {
-			def entry = new LayoutMigrationNetworkEntry(networkId: 412L, networkName: 'Compute', networkType: 'hvmStandard')
+			def entry = new LayoutMigrationNetworkEntry(networkId: 412L, networkName: 'Compute', networkTypeCode: 'ovsPortGroup')
 			entry.targetBacking = new LayoutMigrationNetworkEntry.TargetBacking(kind: LayoutMigrationNetworkEntry.TargetBackingKind.PORT_GROUP, virtualSwitch: importedSwitches.first().name)
 			return ServiceResponse.success([entry])
 		}

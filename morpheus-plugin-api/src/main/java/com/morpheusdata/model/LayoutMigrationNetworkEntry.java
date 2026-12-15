@@ -34,7 +34,7 @@ import java.util.List;
  * <p>A Standard network entry, as the HVM network plugin returns it:</p>
  * <pre>{@code
  * {
- *   "networkId": 412, "networkName": "Compute", "networkType": "hvmStandard",
+ *   "networkId": 412, "networkName": "Compute", "networkTypeCode": "ovsPortGroup",
  *   "legacyBacking": { "kind": "ovsPortGroup", "bridge": "compute", "vlan": 220, "libvirtNetwork": "ovs-compute" },
  *   "targetBacking": { "kind": "portGroup", "virtualSwitch": "virtSwitch1", "segment": "compute",
  *                      "libvirtNetwork": "hvmnet1", "bridge": "hvmbr1", "portGroup": "Compute" },
@@ -49,7 +49,7 @@ public class LayoutMigrationNetworkEntry {
 
 	protected Long networkId;
 	protected String networkName;
-	protected String networkType;
+	protected String networkTypeCode;
 	protected LegacyBacking legacyBacking;
 	protected TargetBacking targetBacking;
 	protected VmXmlChange vmXmlChange;
@@ -388,14 +388,16 @@ public class LayoutMigrationNetworkEntry {
 	}
 
 	/**
-	 * @return the {@link NetworkType} code of the network, for example {@code hvmStandard}
+	 * @return the {@link NetworkType#getCode() code} of the network's type, for example {@code ovsPortGroup} for an
+	 * HVM Standard network. This is the Morpheus network type, not the backing kind: a Standard network's type code
+	 * happens to equal {@link LegacyBackingKind#OVS_PORT_GROUP}'s token.
 	 */
-	public String getNetworkType() {
-		return networkType;
+	public String getNetworkTypeCode() {
+		return networkTypeCode;
 	}
 
-	public void setNetworkType(String networkType) {
-		this.networkType = networkType;
+	public void setNetworkTypeCode(String networkTypeCode) {
+		this.networkTypeCode = networkTypeCode;
 	}
 
 	public LegacyBacking getLegacyBacking() {

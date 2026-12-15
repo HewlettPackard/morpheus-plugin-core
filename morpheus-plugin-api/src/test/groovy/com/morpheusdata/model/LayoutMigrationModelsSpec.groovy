@@ -16,7 +16,7 @@ class LayoutMigrationModelsSpec extends Specification {
 
 	static final String STANDARD_ENTRY_JSON = '''
 	{
-	  "networkId": 412, "networkName": "Compute", "networkType": "hvmStandard",
+	  "networkId": 412, "networkName": "Compute", "networkTypeCode": "ovsPortGroup",
 	  "legacyBacking": { "kind": "ovsPortGroup", "bridge": "compute", "vlan": 220, "libvirtNetwork": "ovs-compute" },
 	  "targetBacking": { "kind": "portGroup", "virtualSwitch": "virtSwitch1", "segment": "compute",
 	                     "libvirtNetwork": "hvmnet1", "bridge": "hvmbr1", "portGroup": "Compute" },
@@ -32,7 +32,7 @@ class LayoutMigrationModelsSpec extends Specification {
 		then:
 		entry.networkId == 412L
 		entry.networkName == 'Compute'
-		entry.networkType == 'hvmStandard'
+		entry.networkTypeCode == 'ovsPortGroup'
 		entry.legacyBacking.kind == LayoutMigrationNetworkEntry.LegacyBackingKind.OVS_PORT_GROUP
 		entry.legacyBacking.bridge == 'compute'
 		entry.legacyBacking.vlan == 220
@@ -58,7 +58,7 @@ class LayoutMigrationModelsSpec extends Specification {
 
 	def "an Overlay entry in use carries the overlayInUse blocker and no target"() {
 		given:
-		def entry = new LayoutMigrationNetworkEntry(networkId: 77L, networkName: 'Overlay1', networkType: 'hvmOverlay')
+		def entry = new LayoutMigrationNetworkEntry(networkId: 77L, networkName: 'Overlay1', networkTypeCode: 'hvmPortGroupOverlayNetwork')
 		entry.legacyBacking = new LayoutMigrationNetworkEntry.LegacyBacking(kind: LayoutMigrationNetworkEntry.LegacyBackingKind.OVS_VXLAN, bridge: 'overlay')
 		entry.targetBacking = new LayoutMigrationNetworkEntry.TargetBacking(kind: LayoutMigrationNetworkEntry.TargetBackingKind.NONE)
 		entry.blocker = new LayoutMigrationNetworkEntry.Blocker(code: LayoutMigrationNetworkEntry.Blocker.CODE_OVERLAY_IN_USE, reason: 'Layout 2.0 has no Overlay path', vmIds: [881L, 882L])
