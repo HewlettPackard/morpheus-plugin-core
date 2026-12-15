@@ -165,9 +165,9 @@ class LayoutMigrationModelsSpec extends Specification {
 		!back.hasFailures()
 	}
 
-	def "a check result round-trips with its status token"() {
+	def "a check result round-trips as a failed finding"() {
 		given:
-		def check = new LayoutMigrationCheckResult(LayoutMigrationCheckResult.CODE_NETWORK_ON_WRONG_BRIDGE, LayoutMigrationCheckResult.Status.BLOCKER, 101L, 'hvmnet1 is on bridge compute, expected hvmbr1', 'Run the update again')
+		def check = new LayoutMigrationCheckResult(LayoutMigrationCheckResult.CODE_NETWORK_ON_WRONG_BRIDGE, 101L, 'hvmnet1 is on bridge compute, expected hvmbr1', 'Run the update again')
 
 		when:
 		String json = mapper.writeValueAsString(check)
@@ -175,21 +175,8 @@ class LayoutMigrationModelsSpec extends Specification {
 		LayoutMigrationCheckResult back = mapper.readValue(json, LayoutMigrationCheckResult)
 
 		then:
-		wire == [code: 'networkOnWrongBridge', status: 'blocker', hostId: 101, detail: 'hvmnet1 is on bridge compute, expected hvmbr1', fix: 'Run the update again']
-		back.status == LayoutMigrationCheckResult.Status.BLOCKER
+		wire == [code: 'networkOnWrongBridge', hostId: 101, detail: 'hvmnet1 is on bridge compute, expected hvmbr1', fix: 'Run the update again']
 		back.code == 'networkOnWrongBridge'
 		back.hostId == 101L
-	}
-
-	def "check status tokens are the design document's lower-case words"() {
-		expect:
-		LayoutMigrationCheckResult.Status.values()*.code == ['pass', 'blocker', 'warning', 'info']
-		mapper.readValue('{"code":"networkMissing","status":"warning"}', LayoutMigrationCheckResult).status == LayoutMigrationCheckResult.Status.WARNING
-
-		when:
-		mapper.readValue('{"code":"networkMissing","status":"BLOCKER"}', LayoutMigrationCheckResult)
-
-		then:
-		thrown(ValueInstantiationException)
 	}
 }

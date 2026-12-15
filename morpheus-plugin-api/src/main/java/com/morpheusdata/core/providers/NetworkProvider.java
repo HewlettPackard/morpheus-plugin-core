@@ -955,13 +955,14 @@ public interface NetworkProvider extends PluginProvider, UIExtensionProvider {
 		/**
 		 * Host and cluster post-checks, read-only. Checks one host against the map: each mapped libvirt network exists, is
 		 * active and sits on the bridge the map names, and no libvirt network on the host still references an OVS
-		 * bridge. Returns one {@link LayoutMigrationCheckResult} per finding, with the codes
+		 * bridge. Returns one {@link LayoutMigrationCheckResult} per failed finding, with the codes
 		 * {@link LayoutMigrationCheckResult#CODE_NETWORK_MISSING},
 		 * {@link LayoutMigrationCheckResult#CODE_NETWORK_ON_WRONG_BRIDGE} and
-		 * {@link LayoutMigrationCheckResult#CODE_LEGACY_NETWORK_PRESENT}. An empty list, or a list with only
-		 * {@link LayoutMigrationCheckResult.Status#PASS} results, means the host passes.
+		 * {@link LayoutMigrationCheckResult#CODE_LEGACY_NETWORK_PRESENT}. An empty list means the host passes; any
+		 * finding fails the host's post-check item.
 		 *
-		 * <p>This operation must not change anything on the host.</p>
+		 * <p>This operation must not change anything on the host. It is not part of the pre-check, which only calls
+		 * {@link #buildNetworkMapEntries(ComputeServerGroup, Collection)}.</p>
 		 *
 		 * @param host the host to verify
 		 * @param map the cluster's network map

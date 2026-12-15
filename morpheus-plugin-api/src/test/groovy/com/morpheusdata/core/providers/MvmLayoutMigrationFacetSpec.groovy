@@ -77,7 +77,7 @@ class MvmLayoutMigrationFacetSpec extends Specification {
 
 		@Override
 		ServiceResponse<List<LayoutMigrationCheckResult>> verifyHostNetworks(ComputeServer host, LayoutMigrationNetworkMap map) {
-			return ServiceResponse.success([new LayoutMigrationCheckResult(LayoutMigrationCheckResult.CODE_NETWORK_MISSING, LayoutMigrationCheckResult.Status.BLOCKER, host.id, 'hvmnet0 missing', null)])
+			return ServiceResponse.success([new LayoutMigrationCheckResult(LayoutMigrationCheckResult.CODE_NETWORK_MISSING, host.id, 'hvmnet0 missing', null)])
 		}
 	}
 }

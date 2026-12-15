@@ -16,12 +16,10 @@
 
 package com.morpheusdata.model;
 
-import com.fasterxml.jackson.annotation.JsonCreator;
-import com.fasterxml.jackson.annotation.JsonValue;
-
 /**
- * One finding of {@code NetworkProvider.MvmLayoutMigrationFacet#verifyHostNetworks}: a graded check result with the
- * host, the detail and the fix. The appliance shows it in the pre-check dialog and the post-checks.
+ * One failed finding of {@code NetworkProvider.MvmLayoutMigrationFacet#verifyHostNetworks}: what is wrong on the
+ * host, with the detail and the fix. A host passes when the operation returns no finding; any finding fails the
+ * host's post-check item, and the appliance records it on the post-check report.
  *
  * @since 1.7.0
  */
@@ -35,64 +33,15 @@ public class LayoutMigrationCheckResult {
 	public static final String CODE_LEGACY_NETWORK_PRESENT = "legacyNetworkPresent";
 
 	protected String code;
-	protected Status status;
 	protected Long hostId;
 	protected String detail;
 	protected String fix;
 
-	/**
-	 * The grade of a check result. The grade is carried per finding rather than derived from the code: the
-	 * plugin that made the finding decides it, so the same code can be a blocker on one host and a warning on
-	 * another (for example a legacy network that is still defined but inactive and unused), and the appliance
-	 * does not need to know every plugin's codes to grade a result.
-	 */
-	public enum Status {
-		/** The check passed. */
-		PASS("pass"),
-		/** The migration cannot continue until this is fixed. */
-		BLOCKER("blocker"),
-		/** The migration can continue; the operator should know. */
-		WARNING("warning"),
-		/** For information only. */
-		INFO("info");
-
-		private final String code;
-
-		Status(String code) {
-			this.code = code;
-		}
-
-		/**
-		 * @return the token used in JSON, for example {@code blocker}
-		 */
-		@JsonValue
-		public String getCode() {
-			return code;
-		}
-
-		/**
-		 * Resolves the JSON token of a status.
-		 * @param code the token, for example {@code blocker}
-		 * @return the status
-		 * @throws IllegalArgumentException when the token is not a known status
-		 */
-		@JsonCreator
-		public static Status fromCode(String code) {
-			for(Status status : values()) {
-				if(status.code.equals(code)) {
-					return status;
-				}
-			}
-			throw new IllegalArgumentException("Unknown check status: " + code);
-		}
-	}
-
 	public LayoutMigrationCheckResult() {
 	}
 
-	public LayoutMigrationCheckResult(String code, Status status, Long hostId, String detail, String fix) {
+	public LayoutMigrationCheckResult(String code, Long hostId, String detail, String fix) {
 		this.code = code;
-		this.status = status;
 		this.hostId = hostId;
 		this.detail = detail;
 		this.fix = fix;
@@ -107,14 +56,6 @@ public class LayoutMigrationCheckResult {
 
 	public void setCode(String code) {
 		this.code = code;
-	}
-
-	public Status getStatus() {
-		return status;
-	}
-
-	public void setStatus(Status status) {
-		this.status = status;
 	}
 
 	/**
