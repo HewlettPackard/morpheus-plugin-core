@@ -37,7 +37,7 @@ import com.fasterxml.jackson.annotation.JsonValue;
  *   "legacyBacking": { "kind": "ovsPortGroup", "bridge": "compute", "vlan": 220, "libvirtNetwork": "ovs-compute" },
  *   "targetBacking": { "kind": "portGroup", "virtualSwitch": "virtSwitch1", "segment": "compute",
  *                      "libvirtNetwork": "hvmnet1", "bridge": "hvmbr1", "portGroup": "Compute" },
- *   "guestNicChange": { "networkName": "hvmnet1", "portGroup": "Compute", "removeVirtualport": true },
+ *   "guestNicChange": { "networkName": "hvmnet1", "portGroup": "Compute", "removeVirtualPort": true },
  *   "blocker": null
  * }
  * }</pre>
@@ -284,7 +284,7 @@ public class LayoutMigrationNetworkEntry {
 	 * group the NIC's source must point at, and whether its OVS virtual port binding must go. Null when a VM on
 	 * this network needs no change. How the change is applied to the guest definition is up to the component
 	 * that applies it (the VM rename module, the agent during HA recovery).
-	 * <p>The plugin fills {@code portGroup} and {@code removeVirtualport}. {@code networkName} is the reserved
+	 * <p>The plugin fills {@code portGroup} and {@code removeVirtualPort}. {@code networkName} is the reserved
 	 * libvirt network name of the target switch ({@code hvmnetN}), which does not exist when the plugin builds the
 	 * entries: the appliance fills it from the map's {@link LayoutMigrationNetworkMap#getSwitches() switches} once
 	 * the counters are reserved, and ignores any value the plugin returned.</p>
@@ -292,7 +292,7 @@ public class LayoutMigrationNetworkEntry {
 	public static class GuestNicChange {
 		protected String networkName;
 		protected String portGroup;
-		protected Boolean removeVirtualport;
+		protected Boolean removeVirtualPort;
 
 		/**
 		 * @return the libvirt network name the NIC's source must point at
@@ -322,12 +322,12 @@ public class LayoutMigrationNetworkEntry {
 		 * {@link LegacyBackingKind#OVS_VXLAN}); carried explicitly so the component applying the change does not
 		 * need the legacy backing
 		 */
-		public Boolean getRemoveVirtualport() {
-			return removeVirtualport;
+		public Boolean getRemoveVirtualPort() {
+			return removeVirtualPort;
 		}
 
-		public void setRemoveVirtualport(Boolean removeVirtualport) {
-			this.removeVirtualport = removeVirtualport;
+		public void setRemoveVirtualPort(Boolean removeVirtualPort) {
+			this.removeVirtualPort = removeVirtualPort;
 		}
 	}
 

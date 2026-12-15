@@ -20,7 +20,7 @@ class LayoutMigrationModelsSpec extends Specification {
 	  "legacyBacking": { "kind": "ovsPortGroup", "bridge": "compute", "vlan": 220, "libvirtNetwork": "ovs-compute" },
 	  "targetBacking": { "kind": "portGroup", "virtualSwitch": "virtSwitch1", "segment": "compute",
 	                     "libvirtNetwork": "hvmnet1", "bridge": "hvmbr1", "portGroup": "Compute" },
-	  "guestNicChange": { "networkName": "hvmnet1", "portGroup": "Compute", "removeVirtualport": true },
+	  "guestNicChange": { "networkName": "hvmnet1", "portGroup": "Compute", "removeVirtualPort": true },
 	  "blocker": null
 	}
 	'''
@@ -45,7 +45,7 @@ class LayoutMigrationModelsSpec extends Specification {
 		entry.targetBacking.portGroup == 'Compute'
 		entry.guestNicChange.networkName == 'hvmnet1'
 		entry.guestNicChange.portGroup == 'Compute'
-		entry.guestNicChange.removeVirtualport
+		entry.guestNicChange.removeVirtualPort
 		entry.blocker == null
 
 		when:
