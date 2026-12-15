@@ -42,7 +42,10 @@ public class LayoutMigrationCheckResult {
 	protected String fix;
 
 	/**
-	 * The grade of a check result.
+	 * The grade of a check result. The grade is carried per finding rather than derived from the code: the
+	 * plugin that made the finding decides it, so the same code can be a blocker on one host and a warning on
+	 * another (for example a legacy network that is still defined but inactive and unused), and the appliance
+	 * does not need to know every plugin's codes to grade a result.
 	 */
 	public enum Status {
 		/** The check passed. */

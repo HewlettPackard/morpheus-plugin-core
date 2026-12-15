@@ -25,10 +25,12 @@ import com.fasterxml.jackson.annotation.JsonValue;
  * when its VM moves to a converted host, and the blocker that stops the migration while the network has no
  * Layout 2.0 path.
  *
- * <p>Returned by {@code NetworkProvider.MvmLayoutMigrationFacet#buildNetworkMapEntries} and stored, as JSON, inside a
- * {@link LayoutMigrationNetworkMap}. It is a plain value class: it is not persisted as a database record.</p>
+ * <p>Returned by {@code NetworkProvider.MvmLayoutMigrationFacet#buildNetworkMapEntries} and carried, as JSON, inside a
+ * {@link LayoutMigrationNetworkMap}. It is a value class serialized to JSON, not a database record.</p>
  *
- * <p>A Standard network entry, as the HVM network plugin returns it:</p>
+ * <p>A Standard network entry as it sits in the map once the appliance has reserved the switch's names. The plugin
+ * returns the same entry with {@code targetBacking.libvirtNetwork}, {@code targetBacking.bridge} and
+ * {@code guestNicChange.networkName} null; the appliance fills those three from the map's switches:</p>
  * <pre>{@code
  * {
  *   "networkId": 412, "networkName": "Compute", "networkTypeCode": "ovsPortGroup",
@@ -198,11 +200,12 @@ public class LayoutMigrationNetworkEntry {
 	/**
 	 * The Layout 2.0 host backing of a network.
 	 * <p>The plugin's {@code buildNetworkMapEntries} fills the reference fields: {@code kind}, {@code virtualSwitch}
-	 * (the imported switch's name), {@code segment} and {@code portGroup}, plus {@code libvirtNetwork} only where
-	 * the legacy libvirt network keeps its name (Data, Private). The reserved names do not exist in phase 0: the
-	 * appliance fills {@code libvirtNetwork} and {@code bridge} (for a {@code segmentBridge} target,
-	 * {@code hvmbrN.<vlan>}) from the map's {@link LayoutMigrationNetworkMap#getSwitches() switches} once it has
-	 * reserved the interface counters. Plugins must tolerate both fields being null.</p>
+	 * (the imported switch's name), {@code segment} and {@code portGroup}, plus {@code libvirtNetwork} where the
+	 * legacy libvirt network keeps its name (Data, Private). The reserved names ({@code hvmnetN}, {@code hvmbrN})
+	 * do not exist when the entries are built: for every other kind the appliance fills {@code libvirtNetwork} and
+	 * {@code bridge} (for a {@code segmentBridge} target, {@code hvmbrN.<vlan>}) from the map's
+	 * {@link LayoutMigrationNetworkMap#getSwitches() switches} once it has reserved the interface counters, and
+	 * ignores any value the plugin returned in them. Plugins must tolerate both fields being null.</p>
 	 */
 	public static class TargetBacking {
 		protected TargetBackingKind kind;

@@ -886,15 +886,18 @@ public interface NetworkProvider extends PluginProvider, UIExtensionProvider {
 	 * then has no Layout 2.0 backing for that provider's network types, and a VM attached to such a network is
 	 * reported as a pre-check blocker.</p>
 	 *
-	 * <p>All four operations return a {@link ServiceResponse}. The appliance calls them in these phases of the
+	 * <p>All four operations return a {@link ServiceResponse}. The appliance calls them at these points of the
 	 * migration:</p>
 	 * <ul>
-	 *   <li>Phase 0 (pre-check): {@link #buildNetworkMapEntries(ComputeServerGroup, Collection)}. The appliance
-	 *   assembles the returned entries into one {@link LayoutMigrationNetworkMap} per cluster and stores it on the
-	 *   cluster's maintenance-window marker, so every host, every run and every VM migration uses the same map.</li>
-	 *   <li>Phase 8 (one converted host, in maintenance): {@link #realizeHostNetworks(ComputeServer, LayoutMigrationNetworkMap)}
-	 *   then {@link #removeLegacyHostNetworks(ComputeServer, LayoutMigrationNetworkMap)}.</li>
-	 *   <li>Phases 9 (host post-check) and 12 (cluster post-check): {@link #verifyHostNetworks(ComputeServer, LayoutMigrationNetworkMap)}.</li>
+	 *   <li>Pre-check, before Start and again under the update lock at Start:
+	 *   {@link #buildNetworkMapEntries(ComputeServerGroup, Collection)}. The appliance assembles the returned entries
+	 *   into one {@link LayoutMigrationNetworkMap} per cluster and stores it on the cluster's maintenance-window
+	 *   marker, so every host, every run and every VM migration uses the same map.</li>
+	 *   <li>Host network step, on one host whose switches were just converted to Linux bridge, while it is in
+	 *   maintenance: {@link #realizeHostNetworks(ComputeServer, LayoutMigrationNetworkMap)} then
+	 *   {@link #removeLegacyHostNetworks(ComputeServer, LayoutMigrationNetworkMap)}.</li>
+	 *   <li>Host post-check, right after that step, and cluster post-check, after the last host:
+	 *   {@link #verifyHostNetworks(ComputeServer, LayoutMigrationNetworkMap)}.</li>
 	 * </ul>
 	 *
 	 * @since 1.7.0
@@ -902,12 +905,12 @@ public interface NetworkProvider extends PluginProvider, UIExtensionProvider {
 	public interface MvmLayoutMigrationFacet {
 
 		/**
-		 * Phase 0, read-only. Returns one {@link LayoutMigrationNetworkEntry} per network of this provider's types on
+		 * Pre-check, read-only. Returns one {@link LayoutMigrationNetworkEntry} per network of this provider's types on
 		 * the cluster: its legacy host backing, its Layout 2.0 backing, the VM definition change a guest NIC needs,
 		 * and a blocker when the network has no Layout 2.0 path while VMs use it (for example an Overlay network,
 		 * blocker code {@link LayoutMigrationNetworkEntry.BlockerCode#OVERLAY_IN_USE}). Reserved Layout 2.0 names
-		 * are not known yet in this phase; the appliance reserves them per imported switch and records them on the
-		 * map before phase 8, so an entry names the switch and segment it targets rather than a counter.
+		 * are not known yet at this point; the appliance reserves them per imported switch and records them on the
+		 * map at Start, so an entry names the switch and segment it targets rather than a counter.
 		 *
 		 * <p>This operation must not change anything on the appliance or the hosts. It is called on every pre-check
 		 * run, from the dry run in the dialog and from the preflight under the update lock.</p>
@@ -920,7 +923,7 @@ public interface NetworkProvider extends PluginProvider, UIExtensionProvider {
 		ServiceResponse<List<LayoutMigrationNetworkEntry>> buildNetworkMapEntries(ComputeServerGroup cluster, Collection<VirtualSwitch> importedSwitches);
 
 		/**
-		 * Phase 8, idempotent. Defines, starts and marks autostart each Layout 2.0 libvirt network of one host from
+		 * Host network step, idempotent. Defines, starts and marks autostart each Layout 2.0 libvirt network of one host from
 		 * the map: the reserved bridge or libvirt network of its virtual switch, with its port groups and VLANs. A
 		 * network that already exists and matches the map is left as it is and reported under
 		 * {@link LayoutMigrationHostResult#getKept() kept}, so a run that failed part way can be repeated on the
@@ -931,14 +934,14 @@ public interface NetworkProvider extends PluginProvider, UIExtensionProvider {
 		 * was {@link LayoutMigrationHostResult#getCreated() created} and what
 		 * {@link LayoutMigrationHostResult#getFailed() failed}, with a reason per failed network.</p>
 		 *
-		 * @param host a host whose switches have been converted to Linux bridge (phase 7 done), in maintenance
+		 * @param host a host whose switches have been converted to Linux bridge, in maintenance
 		 * @param map the cluster's network map, with the names reserved per switch
 		 * @return the networks created, kept and failed on this host
 		 */
 		ServiceResponse<LayoutMigrationHostResult> realizeHostNetworks(ComputeServer host, LayoutMigrationNetworkMap map);
 
 		/**
-		 * Phase 8. Undefines each legacy OVS libvirt network and port group of one host that the map's legacy
+		 * Host network step. Undefines each legacy OVS libvirt network and port group of one host that the map's legacy
 		 * backings name. A network that is already gone is not a failure and is not reported under
 		 * {@link LayoutMigrationHostResult#getFailed() failed}. Called after
 		 * {@link #realizeHostNetworks(ComputeServer, LayoutMigrationNetworkMap)} succeeded on the same host.
@@ -950,7 +953,7 @@ public interface NetworkProvider extends PluginProvider, UIExtensionProvider {
 		ServiceResponse<LayoutMigrationHostResult> removeLegacyHostNetworks(ComputeServer host, LayoutMigrationNetworkMap map);
 
 		/**
-		 * Phases 9 and 12, read-only. Checks one host against the map: each mapped libvirt network exists, is
+		 * Host and cluster post-checks, read-only. Checks one host against the map: each mapped libvirt network exists, is
 		 * active and sits on the bridge the map names, and no libvirt network on the host still references an OVS
 		 * bridge. Returns one {@link LayoutMigrationCheckResult} per finding, with the codes
 		 * {@link LayoutMigrationCheckResult#CODE_NETWORK_MISSING},

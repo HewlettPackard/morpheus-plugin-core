@@ -28,10 +28,9 @@ import java.util.Map;
  * entries} the network providers returned, the Layout 2.0 names the appliance reserved per imported virtual switch,
  * the conversion state of each host, and a version.
  *
- * <p>The appliance builds the map in the pre-check, stores it as JSON on the cluster's maintenance-window marker
- * and sends it to the host agents, which rewrite VM network names from it during HA recovery. It passes the same
- * map to {@code NetworkProvider.MvmLayoutMigrationFacet} when it realizes, removes and verifies one host's
- * networks. It is a plain value class: it is not persisted as a database record.</p>
+ * <p>The appliance owns the map: it builds it in the pre-check, keeps it for the run and passes it to every
+ * {@code NetworkProvider.MvmLayoutMigrationFacet} operation that works on one host. It is a value class serialized
+ * to JSON, not a database record.</p>
  *
  * @since 1.7.0
  */
@@ -101,13 +100,16 @@ public class LayoutMigrationNetworkMap {
 	}
 
 	/**
-	 * The migration state of one host.
+	 * The migration state of one host. The appliance maintains it: it adds every host as not converted when it
+	 * builds the map, sets {@code converted} after {@code realizeHostNetworks} and {@code removeLegacyHostNetworks}
+	 * succeeded on that host, and publishes the updated map under a new {@link LayoutMigrationNetworkMap#getVersion()
+	 * version}. Plugins read it; they do not write it.
 	 */
 	public static class HostState {
 		protected Boolean converted;
 
 		/**
-		 * @return true once the host runs the Layout 2.0 networks (phase 8 done)
+		 * @return true once the host runs the Layout 2.0 networks
 		 */
 		public Boolean getConverted() {
 			return converted;

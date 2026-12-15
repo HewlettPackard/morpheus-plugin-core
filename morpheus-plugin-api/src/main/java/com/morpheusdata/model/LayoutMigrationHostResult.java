@@ -24,9 +24,9 @@ import java.util.List;
 /**
  * The outcome of {@code NetworkProvider.MvmLayoutMigrationFacet#realizeHostNetworks} or
  * {@code removeLegacyHostNetworks} on one host: the libvirt networks created, kept, removed and failed. The
- * appliance writes it to the phase 8 process event. It is a plain value class.
+ * appliance writes it to the host network step's process event. It is a value class serialized to JSON.
  *
- * <p>A phase 8 result on a host with one Management, one Compute and one Data network:</p>
+ * <p>A host network step result on a host with one Management, one Compute and one Data network:</p>
  * <pre>{@code
  * { "created": ["hvmnet0", "hvmnet1"], "kept": ["data-storage"], "removed": ["ovs-mgmt", "ovs-compute"], "failed": [] }
  * }</pre>
