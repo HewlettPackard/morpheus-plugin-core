@@ -217,7 +217,7 @@ final class PluginDescriptorReader {
 		Set<String> visited = new HashSet<>();
 		while (currentClassName != null && visited.add(currentClassName)) {
 			if (currentClassName.equals(CENTRAL_PLUGIN_SUPERCLASS)) {
-				throw new PluginDescriptorException("This is a Morpheus Central Plugin and is not compatible with Morpheus");
+				throw new CentralPluginNotSupportedException("This is a Morpheus Central Plugin and is not compatible with Morpheus");
 			}
 			if (currentClassName.equals("java/lang/Object")) {
 				return;
