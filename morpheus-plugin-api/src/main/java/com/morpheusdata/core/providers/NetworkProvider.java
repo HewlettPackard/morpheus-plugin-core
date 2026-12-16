@@ -876,6 +876,102 @@ public interface NetworkProvider extends PluginProvider, UIExtensionProvider {
 	}
 
 	/**
+	 * Optional facet for the HVM Cluster Layout upgrade (Layout 1.3 OVS to Layout 2.0 Linux bridge). A network
+	 * provider that owns network types on an HVM cluster implements it to describe how each of its networks is
+	 * backed before and after the migration, and to create, remove and verify one host's libvirt networks from
+	 * that description.
+	 *
+	 * <p>The appliance resolves this facet at the call site with {@code instanceof}, exactly as it does for
+	 * {@link MvmProvisionFacet}. A provider that does not implement it builds and runs unchanged; the appliance
+	 * then has no Layout 2.0 backing for that provider's network types, and a VM attached to such a network is
+	 * reported as a pre-check blocker.</p>
+	 *
+	 * <p>All four operations return a {@link ServiceResponse}. The appliance calls them at these points of the
+	 * migration:</p>
+	 * <ul>
+	 *   <li>Pre-check, before Start and again under the update lock at Start:
+	 *   {@link #buildNetworkMapEntries(ComputeServerGroup, Collection)}. The appliance assembles the returned entries
+	 *   into one {@link LayoutMigrationNetworkMap} per cluster and stores it on the cluster's maintenance-window
+	 *   marker, so every host, every run and every VM migration uses the same map.</li>
+	 *   <li>Host network step, on one host whose switches were just converted to Linux bridge, while it is in
+	 *   maintenance: {@link #realizeHostNetworks(ComputeServer, LayoutMigrationNetworkMap)} then
+	 *   {@link #removeLegacyHostNetworks(ComputeServer, LayoutMigrationNetworkMap)}.</li>
+	 *   <li>Host post-check, right after that step, and cluster post-check, after the last host:
+	 *   {@link #verifyHostNetworks(ComputeServer, LayoutMigrationNetworkMap)}.</li>
+	 * </ul>
+	 *
+	 * @since 1.7.0
+	 */
+	public interface MvmLayout2MigrationFacet {
+
+		/**
+		 * Pre-check, read-only. Returns one {@link LayoutMigrationNetworkEntry} per network of this provider's types on
+		 * the cluster: its legacy host backing, its Layout 2.0 backing, the VM definition change a guest NIC needs,
+		 * and a blocker when the network has no Layout 2.0 path while VMs use it (for example an Overlay network,
+		 * blocker code {@link LayoutMigrationNetworkEntry.BlockerCode#OVERLAY_IN_USE}). Reserved Layout 2.0 names
+		 * are not known yet at this point; the appliance reserves them per imported switch and records them on the
+		 * map at Start, so an entry names the switch and segment it targets rather than a counter.
+		 *
+		 * <p>This operation must not change anything on the appliance or the hosts. It is called on every pre-check
+		 * run, from the dry run in the dialog and from the preflight under the update lock.</p>
+		 *
+		 * @param cluster the HVM cluster being migrated
+		 * @param importedSwitches the {@link VirtualSwitch} records the operator imported for this cluster, the
+		 *                         targets of the migrated networks
+		 * @return the entries, or an error response whose message names the network that could not be mapped
+		 */
+		ServiceResponse<List<LayoutMigrationNetworkEntry>> buildNetworkMapEntries(ComputeServerGroup cluster, Collection<VirtualSwitch> importedSwitches);
+
+		/**
+		 * Host network step, idempotent. Defines, starts and marks autostart each Layout 2.0 libvirt network of one host from
+		 * the map: the reserved bridge or libvirt network of its virtual switch, with its port groups and VLANs. A
+		 * network that already exists and matches the map is left as it is and reported under
+		 * {@link LayoutMigrationHostResult#getKept() kept}, so a run that failed part way can be repeated on the
+		 * same host.
+		 *
+		 * <p>A failure response fails the host: the appliance leaves it in maintenance in its last safe state, and
+		 * the next run calls this operation again. The result carried by a failure response should still list what
+		 * was {@link LayoutMigrationHostResult#getCreated() created} and what
+		 * {@link LayoutMigrationHostResult#getFailed() failed}, with a reason per failed network.</p>
+		 *
+		 * @param host a host whose switches have been converted to Linux bridge, in maintenance
+		 * @param map the cluster's network map, with the names reserved per switch
+		 * @return the networks created, kept and failed on this host
+		 */
+		ServiceResponse<LayoutMigrationHostResult> realizeHostNetworks(ComputeServer host, LayoutMigrationNetworkMap map);
+
+		/**
+		 * Host network step. Undefines each legacy OVS libvirt network and port group of one host that the map's legacy
+		 * backings name. A network that is already gone is not a failure and is not reported under
+		 * {@link LayoutMigrationHostResult#getFailed() failed}. Called after
+		 * {@link #realizeHostNetworks(ComputeServer, LayoutMigrationNetworkMap)} succeeded on the same host.
+		 *
+		 * @param host the same converted host, in maintenance
+		 * @param map the cluster's network map
+		 * @return the networks removed and failed on this host
+		 */
+		ServiceResponse<LayoutMigrationHostResult> removeLegacyHostNetworks(ComputeServer host, LayoutMigrationNetworkMap map);
+
+		/**
+		 * Host and cluster post-checks, read-only. Checks one host against the map: each mapped libvirt network exists, is
+		 * active and sits on the bridge the map names, and no libvirt network on the host still references an OVS
+		 * bridge. Returns one {@link LayoutMigrationCheckResult} per failed finding, with the codes
+		 * {@link LayoutMigrationCheckResult#CODE_NETWORK_MISSING},
+		 * {@link LayoutMigrationCheckResult#CODE_NETWORK_ON_WRONG_BRIDGE} and
+		 * {@link LayoutMigrationCheckResult#CODE_LEGACY_NETWORK_PRESENT}. An empty list means the host passes; any
+		 * finding fails the host's post-check item.
+		 *
+		 * <p>This operation must not change anything on the host. It is not part of the pre-check, which only calls
+		 * {@link #buildNetworkMapEntries(ComputeServerGroup, Collection)}.</p>
+		 *
+		 * @param host the host to verify
+		 * @param map the cluster's network map
+		 * @return the findings for this host; a failure response means the host could not be checked at all
+		 */
+		ServiceResponse<List<LayoutMigrationCheckResult>> verifyHostNetworks(ComputeServer host, LayoutMigrationNetworkMap map);
+	}
+
+	/**
 	 * Enables remote update operations on Network Servers such as network switches or appliances.
 	 *
 	 * <p><strong>Update lifecycle:</strong> {@code validateUpdate} → {@code executeUpdate} → {@code postUpdate}.
