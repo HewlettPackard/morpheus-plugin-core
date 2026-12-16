@@ -77,6 +77,7 @@ public class VirtualImage extends VirtualImageIdentityProjection {
 	@JsonProperty(value="isCloudInit")
 	protected Boolean isCloudInit = true;
 	protected Boolean virtioSupported = true;
+	protected Boolean skipNetworkWait = false;
 	protected Boolean deleted = false;
 	protected Boolean userUploaded = false;
 	protected Boolean userDefined = false;
@@ -427,6 +428,14 @@ public class VirtualImage extends VirtualImageIdentityProjection {
 
 	public void setVirtioSupported(Boolean virtioSupported) {
 		this.virtioSupported = virtioSupported;
+	}
+
+	public Boolean getSkipNetworkWait() {
+		return skipNetworkWait;
+	}
+
+	public void setSkipNetworkWait(Boolean skipNetworkWait) {
+		this.skipNetworkWait = skipNetworkWait;
 	}
 
 	public String getImageRegion() {
