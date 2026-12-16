@@ -902,7 +902,7 @@ public interface NetworkProvider extends PluginProvider, UIExtensionProvider {
 	 *
 	 * @since 1.7.0
 	 */
-	public interface MvmLayoutMigrationFacet {
+	public interface MvmLayout2MigrationFacet {
 
 		/**
 		 * Pre-check, read-only. Returns one {@link LayoutMigrationNetworkEntry} per network of this provider's types on

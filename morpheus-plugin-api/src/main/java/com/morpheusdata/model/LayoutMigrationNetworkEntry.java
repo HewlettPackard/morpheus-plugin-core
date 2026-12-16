@@ -25,7 +25,7 @@ import com.fasterxml.jackson.annotation.JsonValue;
  * when its VM moves to a converted host, and the blocker that stops the migration while the network has no
  * Layout 2.0 path.
  *
- * <p>Returned by {@code NetworkProvider.MvmLayoutMigrationFacet#buildNetworkMapEntries} and carried, as JSON, inside a
+ * <p>Returned by {@code NetworkProvider.MvmLayout2MigrationFacet#buildNetworkMapEntries} and carried, as JSON, inside a
  * {@link LayoutMigrationNetworkMap}.</p>
  *
  * <p>A Standard network entry as it sits in the map once the appliance has reserved the switch's names. The plugin

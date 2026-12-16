@@ -17,7 +17,7 @@
 package com.morpheusdata.model;
 
 /**
- * One failed finding of {@code NetworkProvider.MvmLayoutMigrationFacet#verifyHostNetworks}: what is wrong on the
+ * One failed finding of {@code NetworkProvider.MvmLayout2MigrationFacet#verifyHostNetworks}: what is wrong on the
  * host, with the detail and the fix. A host passes when the operation returns no finding; any finding fails the
  * host's post-check item, and the appliance records it on the post-check report.
  *

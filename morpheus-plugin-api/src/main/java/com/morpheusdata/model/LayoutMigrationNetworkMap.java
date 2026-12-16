@@ -29,7 +29,7 @@ import java.util.Map;
  * the conversion state of each host, and a version.
  *
  * <p>The appliance owns the map: it builds it in the pre-check, keeps it for the run and passes it to every
- * {@code NetworkProvider.MvmLayoutMigrationFacet} operation that works on one host.</p>
+ * {@code NetworkProvider.MvmLayout2MigrationFacet} operation that works on one host.</p>
  *
  * @since 1.7.0
  */

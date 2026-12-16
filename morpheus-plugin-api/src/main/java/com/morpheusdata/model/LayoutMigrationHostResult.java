@@ -22,7 +22,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The outcome of {@code NetworkProvider.MvmLayoutMigrationFacet#realizeHostNetworks} or
+ * The outcome of {@code NetworkProvider.MvmLayout2MigrationFacet#realizeHostNetworks} or
  * {@code removeLegacyHostNetworks} on one host: the libvirt networks created, kept, removed and failed. The
  * appliance writes it to the host network step's process event.
  *

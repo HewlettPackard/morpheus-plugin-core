@@ -11,17 +11,17 @@ import com.morpheusdata.response.ServiceResponse
 import spock.lang.Specification
 
 /**
- * The appliance resolves {@link NetworkProvider.MvmLayoutMigrationFacet} with {@code instanceof}; a provider that
+ * The appliance resolves {@link NetworkProvider.MvmLayout2MigrationFacet} with {@code instanceof}; a provider that
  * does not implement it must keep working unchanged.
  */
-class MvmLayoutMigrationFacetSpec extends Specification {
+class MvmLayout2MigrationFacetSpec extends Specification {
 
 	def "a network provider without the facet is not resolved as one"() {
 		given:
 		NetworkProvider provider = Stub(NetworkProvider)
 
 		expect:
-		!(provider instanceof NetworkProvider.MvmLayoutMigrationFacet)
+		!(provider instanceof NetworkProvider.MvmLayout2MigrationFacet)
 	}
 
 	def "a network provider with the facet is resolved and its operations are callable"() {
@@ -33,10 +33,10 @@ class MvmLayoutMigrationFacetSpec extends Specification {
 		def map = new LayoutMigrationNetworkMap(clusterId: 15L, version: 1L)
 
 		expect:
-		provider instanceof NetworkProvider.MvmLayoutMigrationFacet
+		provider instanceof NetworkProvider.MvmLayout2MigrationFacet
 
 		when:
-		def facet = (NetworkProvider.MvmLayoutMigrationFacet) provider
+		def facet = (NetworkProvider.MvmLayout2MigrationFacet) provider
 		def entries = facet.buildNetworkMapEntries(cluster, [new VirtualSwitch(name: 'virtSwitch1')])
 		def realized = facet.realizeHostNetworks(host, map)
 		def removed = facet.removeLegacyHostNetworks(host, map)
@@ -56,7 +56,7 @@ class MvmLayoutMigrationFacetSpec extends Specification {
 	/**
 	 * Implements only the facet; the rest of the NetworkProvider surface stays abstract and is stubbed by Spock.
 	 */
-	static abstract class TestLayoutMigrationProvider implements NetworkProvider, NetworkProvider.MvmLayoutMigrationFacet {
+	static abstract class TestLayoutMigrationProvider implements NetworkProvider, NetworkProvider.MvmLayout2MigrationFacet {
 
 		@Override
 		ServiceResponse<List<LayoutMigrationNetworkEntry>> buildNetworkMapEntries(ComputeServerGroup cluster, Collection<VirtualSwitch> importedSwitches) {
