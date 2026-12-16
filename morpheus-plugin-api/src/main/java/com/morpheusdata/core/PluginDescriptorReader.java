@@ -22,6 +22,7 @@ import org.yaml.snakeyaml.LoaderOptions;
 import org.yaml.snakeyaml.Yaml;
 import org.yaml.snakeyaml.constructor.SafeConstructor;
 
+import java.io.DataInputStream;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
@@ -43,6 +44,8 @@ final class PluginDescriptorReader {
 	private static final String LEGACY_PROPERTIES_PATH = "META-INF/morpheus.properties";
 	private static final Set<String> REQUIRED_PLUGIN_FIELDS = Set.of("code", "minVersion", "maxVersion");
 	private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
+	// Morpheus Central plugins are built against a separate SDK and are not compatible with this appliance.
+	private static final String CENTRAL_PLUGIN_SUPERCLASS = "com/morpheus/central/plugin/core/Plugin";
 
 	private PluginDescriptorReader() {
 	}
@@ -61,7 +64,7 @@ final class PluginDescriptorReader {
 				requireLegacyPluginClass(descriptor, LEGACY_YAML_PATH, "field");
 				rejectRequiredPluginsOutsideManifest(descriptor, LEGACY_YAML_PATH);
 				fillMissingLegacyValues(descriptor, manifestValues);
-				return buildDescriptor(descriptor, LEGACY_YAML_PATH);
+				return buildDescriptor(jar, descriptor, LEGACY_YAML_PATH);
 			}
 
 			JarEntry propertiesEntry = jar.getJarEntry(LEGACY_PROPERTIES_PATH);
@@ -69,14 +72,14 @@ final class PluginDescriptorReader {
 				Map<String, Object> descriptor = readProperties(jar, propertiesEntry);
 				requireLegacyPluginClass(descriptor, LEGACY_PROPERTIES_PATH, "property");
 				fillMissingLegacyValues(descriptor, manifestValues);
-				return buildDescriptor(descriptor, LEGACY_PROPERTIES_PATH);
+				return buildDescriptor(jar, descriptor, LEGACY_PROPERTIES_PATH);
 			}
 
 			if (manifest != null) {
 				if (isBlank(stringValue(manifestValues.get("pluginClass")))) {
 					throw new PluginDescriptorException("META-INF/MANIFEST.MF is missing required Plugin-Class or pluginClass attribute");
 				}
-				return buildDescriptor(manifestValues, "META-INF/MANIFEST.MF");
+				return buildDescriptor(jar, manifestValues, "META-INF/MANIFEST.MF");
 			}
 
 			throw new PluginDescriptorException(
@@ -187,7 +190,7 @@ final class PluginDescriptorReader {
 		}
 	}
 
-	private static PluginDescriptor buildDescriptor(Map<String, Object> values, String source) throws PluginDescriptorException {
+	private static PluginDescriptor buildDescriptor(JarFile jar, Map<String, Object> values, String source) throws IOException, PluginDescriptorException {
 		String pluginClass = requiredString(values.get("pluginClass"), "pluginClass", source);
 		String code = optionalString(values.get("code"));
 		String version = optionalString(values.get("version"));
@@ -202,7 +205,89 @@ final class PluginDescriptorReader {
 					PluginDescriptor.REQUIRED_PLUGINS_ATTRIBUTE + " but is missing required Plugin-Version attribute");
 			}
 		}
+		rejectCentralPlugin(jar, pluginClass);
 		return new PluginDescriptor(PluginDescriptor.CURRENT_SCHEMA_VERSION, pluginClass, code, version, requiredPlugins);
+	}
+
+	// Morpheus Central plugins are loaded by a different host and SDK; detect them by walking the plugin class's
+	// superclass chain within the jar (without loading/initializing it) so we can reject them with a clear message
+	// instead of a ClassNotFoundException once Morpheus tries to load the SDK base class it's missing.
+	private static void rejectCentralPlugin(JarFile jar, String pluginClass) throws IOException, PluginDescriptorException {
+		String currentClassName = pluginClass.replace('.', '/');
+		Set<String> visited = new HashSet<>();
+		while (currentClassName != null && visited.add(currentClassName)) {
+			if (currentClassName.equals(CENTRAL_PLUGIN_SUPERCLASS)) {
+				throw new PluginDescriptorException("This is a Morpheus Central Plugin and is not compatible with Morpheus");
+			}
+			if (currentClassName.equals("java/lang/Object")) {
+				return;
+			}
+
+			JarEntry classEntry = jar.getJarEntry(currentClassName + ".class");
+			if (classEntry == null) {
+				return;
+			}
+			try (InputStream classInput = jar.getInputStream(classEntry)) {
+				currentClassName = readSuperclassName(classInput);
+			}
+		}
+	}
+
+	private static String readSuperclassName(InputStream classInput) throws IOException {
+		DataInputStream data = new DataInputStream(classInput);
+		if (data.readInt() != 0xCAFEBABE) {
+			throw new IOException("Not a valid Java class file");
+		}
+		data.readUnsignedShort(); // minor version
+		data.readUnsignedShort(); // major version
+		int constantPoolCount = data.readUnsignedShort();
+		String[] utf8Values = new String[constantPoolCount];
+		int[] classNameIndexes = new int[constantPoolCount];
+		for (int i = 1; i < constantPoolCount; i++) {
+			int tag = data.readUnsignedByte();
+			switch (tag) {
+				case 1: // Utf8
+					utf8Values[i] = data.readUTF();
+					break;
+				case 7: // Class
+					classNameIndexes[i] = data.readUnsignedShort();
+					break;
+				case 8: // String
+				case 16: // MethodType
+				case 19: // Module
+				case 20: // Package
+					data.readUnsignedShort();
+					break;
+				case 15: // MethodHandle
+					data.readUnsignedByte();
+					data.readUnsignedShort();
+					break;
+				case 3: // Integer
+				case 4: // Float
+				case 9: // Fieldref
+				case 10: // Methodref
+				case 11: // InterfaceMethodref
+				case 12: // NameAndType
+				case 17: // Dynamic
+				case 18: // InvokeDynamic
+					data.readInt();
+					break;
+				case 5: // Long
+				case 6: // Double
+					data.readLong();
+					i++; // long/double constants occupy two constant pool entries
+					break;
+				default:
+					throw new IOException("Unsupported constant pool tag " + tag);
+			}
+		}
+		data.readUnsignedShort(); // access_flags
+		data.readUnsignedShort(); // this_class
+		int superClassIndex = data.readUnsignedShort();
+		if (superClassIndex == 0) {
+			return null;
+		}
+		return utf8Values[classNameIndexes[superClassIndex]];
 	}
 
 	private static List<RequiredPlugin> parseRequiredPlugins(Object value, String pluginCode, String source) throws PluginDescriptorException {
