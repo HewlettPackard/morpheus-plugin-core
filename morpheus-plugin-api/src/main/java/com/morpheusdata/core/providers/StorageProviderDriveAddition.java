@@ -35,9 +35,11 @@ import java.util.Map;
  * where the provider does not implement it.
  * <p>
  * The steps reported in {@link StorageOperation#getOpEntry()} are {@code claiming} and
- * {@code rebalancing}. A dry run returns them with the capacity the node holds now and the capacity it
- * would hold once the rebalance ends. The sizes of the drives come from {@link #listUnclaimedDrives},
- * so a form can total a selection without calling the array again.
+ * {@code rebalancing}. A dry run returns them with the capacity the node holds now
+ * ({@link StorageOperation#getCurrentMaxStorage()}, {@link StorageOperation#getCurrentMaxRawStorage()}) and
+ * the capacity it would hold once the rebalance ends ({@link StorageOperation#getTargetMaxStorage()},
+ * {@link StorageOperation#getTargetMaxRawStorage()}). The sizes of the drives come from
+ * {@link #listUnclaimedDrives}, so a form can total a selection without calling the array again.
  *
  * @since 1.6.0
  * @see StorageProviderNodeRole

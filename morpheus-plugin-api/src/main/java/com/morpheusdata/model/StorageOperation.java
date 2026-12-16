@@ -29,6 +29,13 @@ import java.util.List;
  * {@link StepState#PASSED} or {@link StepState#FAILED} verdict. The same list carries progress during
  * the real run. Morpheus keeps the operation and polls the facet's {@code refresh} method with it;
  * {@link #getCode() code} names the operation from then on and keys every later call.
+ * <p>
+ * An operation that changes how much storage its object holds, such as
+ * {@link com.morpheusdata.core.providers.StorageProviderDriveAddition}, reports the capacity the object
+ * holds now ({@code currentMaxStorage}, {@code currentMaxRawStorage}) and the capacity it will hold once
+ * the operation ends ({@code targetMaxStorage}, {@code targetMaxRawStorage}), in bytes. Usable capacity is
+ * the array's figure, since it depends on the layout the array chooses. They are null where the operation
+ * does not change capacity or the provider cannot tell.
  *
  * @since 1.6.0
  * @see com.morpheusdata.request.StorageOperationRequest
@@ -49,6 +56,11 @@ public class StorageOperation {
 
 	protected Date startedAt;
 	protected Date completedAt;
+
+	protected Long currentMaxStorage;
+	protected Long currentMaxRawStorage;
+	protected Long targetMaxStorage;
+	protected Long targetMaxRawStorage;
 
 	protected List<OpEntry> opEntry = new ArrayList<>();
 
@@ -277,6 +289,62 @@ public class StorageOperation {
 	 */
 	public void setCompletedAt(Date completedAt) {
 		this.completedAt = completedAt;
+	}
+
+	/**
+	 * @return the usable capacity, in bytes, the object holds now
+	 */
+	public Long getCurrentMaxStorage() {
+		return currentMaxStorage;
+	}
+
+	/**
+	 * @param currentMaxStorage the usable capacity, in bytes, the object holds now
+	 */
+	public void setCurrentMaxStorage(Long currentMaxStorage) {
+		this.currentMaxStorage = currentMaxStorage;
+	}
+
+	/**
+	 * @return the raw capacity, in bytes, the object holds now
+	 */
+	public Long getCurrentMaxRawStorage() {
+		return currentMaxRawStorage;
+	}
+
+	/**
+	 * @param currentMaxRawStorage the raw capacity, in bytes, the object holds now
+	 */
+	public void setCurrentMaxRawStorage(Long currentMaxRawStorage) {
+		this.currentMaxRawStorage = currentMaxRawStorage;
+	}
+
+	/**
+	 * @return the usable capacity, in bytes, the object will hold once the operation ends
+	 */
+	public Long getTargetMaxStorage() {
+		return targetMaxStorage;
+	}
+
+	/**
+	 * @param targetMaxStorage the usable capacity, in bytes, the object will hold once the operation ends
+	 */
+	public void setTargetMaxStorage(Long targetMaxStorage) {
+		this.targetMaxStorage = targetMaxStorage;
+	}
+
+	/**
+	 * @return the raw capacity, in bytes, the object will hold once the operation ends
+	 */
+	public Long getTargetMaxRawStorage() {
+		return targetMaxRawStorage;
+	}
+
+	/**
+	 * @param targetMaxRawStorage the raw capacity, in bytes, the object will hold once the operation ends
+	 */
+	public void setTargetMaxRawStorage(Long targetMaxRawStorage) {
+		this.targetMaxRawStorage = targetMaxRawStorage;
 	}
 
 	/**
