@@ -81,6 +81,17 @@ public interface GenericIntegrationProvider extends PluginProvider,UIExtensionPr
 	default void refreshDaily(AccountIntegration accountIntegration) {};
 
 	/**
+	 * Called when the integration is deleted, so the provider can remove data it synced.
+	 * @since 1.7.0
+	 * @param accountIntegration the integration being deleted
+	 * @param opts delete options, for example force
+	 * @return success if the provider cleaned up, or had nothing to clean up
+	 */
+	default ServiceResponse deleteAccountIntegration(AccountIntegration accountIntegration, Map opts) {
+		return ServiceResponse.success();
+	}
+
+	/**
 	 * Returns the Integration logo for display when a user needs to view or add this integration
 	 * @since 0.12.3
 	 * @return Icon representation of assets stored in the src/assets of the project.
