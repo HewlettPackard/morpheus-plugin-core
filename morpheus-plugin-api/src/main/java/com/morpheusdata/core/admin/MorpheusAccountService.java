@@ -24,8 +24,10 @@ import com.morpheusdata.model.Account;
  * Credential fields (api key, master password, master key, config) are never returned.
  * <p>
  * When the {@link com.morpheusdata.core.data.DataQuery} carries a user or account, results are scoped to it:
- * a master tenant sees every tenant, a subtenant sees only itself. Plugins acting on behalf of an
+ * a master tenant sees every tenant, a subtenant sees only itself. A query with neither is not scoped, and lookups by
+ * id ({@code get}, {@code listById}) are not scoped, matching the other plugin data services. Plugins acting on behalf of an
  * integration should pass the integration's account, for example {@code new DataQuery(integration.account)}.
+ * Query parameters that steer view columns, lookups, projections or sorting are ignored.
  *
  * <p><strong>Example (Groovy):</strong></p>
  * <pre>{@code
