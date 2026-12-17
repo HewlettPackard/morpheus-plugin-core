@@ -35,4 +35,11 @@ public interface MorpheusSynchronousAdminService {
 	MorpheusSynchronousPluginService getPlugin();
 
 	MorpheusSynchronousPackageService getPackage();
+
+	/**
+	 * Returns the Account Service for read-only tenant lookups synchronously.
+	 * @return an instance of the implementation of the {@link MorpheusSynchronousAccountService}
+	 * @since 1.7.0
+	 */
+	MorpheusSynchronousAccountService getAccount();
 }

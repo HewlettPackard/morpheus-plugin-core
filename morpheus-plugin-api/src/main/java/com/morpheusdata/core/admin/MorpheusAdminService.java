@@ -67,4 +67,11 @@ public interface MorpheusAdminService {
 	 * @return an instance of the implementation of the {@link MorpheusPackageService}
 	 */
 	MorpheusPackageService getPackage();
+
+	/**
+	 * Returns the Account Service for read-only tenant lookups asynchronously (reactive).
+	 * @return an instance of the implementation of the {@link MorpheusAccountService}
+	 * @since 1.7.0
+	 */
+	MorpheusAccountService getAccount();
 }
