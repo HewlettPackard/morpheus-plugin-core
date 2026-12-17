@@ -45,6 +45,8 @@ class StorageOperationSpec extends Specification {
 			code: 'node-role-7', name: 'Edit Node Role', refType: 'StorageServerNode', refId: 7L,
 			state: StorageOperation.OpState.FAILED, statusMessage: 'quorum', percentComplete: 0,
 			overridable: true, retryAfterSeconds: 30L, startedAt: started, completedAt: completed,
+			currentMaxStorage: 8_500_000_000_000L, currentMaxRawStorage: 12_800_000_000_000L,
+			targetMaxStorage: 12_750_000_000_000L, targetMaxRawStorage: 19_200_000_000_000L,
 			opEntry: [new StorageOperation.OpEntry(name: 'reserving', message: ['no headroom'], state: StorageOperation.StepState.FAILED)]
 		)
 
@@ -60,6 +62,10 @@ class StorageOperationSpec extends Specification {
 		op.retryAfterSeconds == 30L
 		op.startedAt == started
 		op.completedAt == completed
+		op.currentMaxStorage == 8_500_000_000_000L
+		op.currentMaxRawStorage == 12_800_000_000_000L
+		op.targetMaxStorage == 12_750_000_000_000L
+		op.targetMaxRawStorage == 19_200_000_000_000L
 		op.opEntry.size() == 1
 		op.opEntry[0].message == ['no headroom']
 		op.opEntry[0].state == StorageOperation.StepState.FAILED
