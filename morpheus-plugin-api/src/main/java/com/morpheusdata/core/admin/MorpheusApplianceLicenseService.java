@@ -53,7 +53,8 @@ public interface MorpheusApplianceLicenseService {
 
 	/**
 	 * Removes an installed license from the appliance.
-	 * @param keyId the key ID (first 8 characters of the license content) of the license to remove, or null to remove all
+	 * A null or blank keyId is refused with an error response; there is no remove-all through the plugin API.
+	 * @param keyId the key ID (first 8 characters of the license content) of the license to remove; required
 	 * @return a {@link Single} emitting a {@link ServiceResponse} containing the updated {@link ApplianceLicenseInfo} on success
 	 */
 	Single<ServiceResponse<ApplianceLicenseInfo>> removeLicense(String keyId);
