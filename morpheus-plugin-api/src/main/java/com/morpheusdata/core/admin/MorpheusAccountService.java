@@ -24,10 +24,14 @@ import com.morpheusdata.model.Account;
  * Credential fields (api key, master password, master key, config) are never returned.
  * <p>
  * When the {@link com.morpheusdata.core.data.DataQuery} carries a user or account, results are scoped to it:
- * a master tenant sees every tenant, a subtenant sees only itself. A query with neither is not scoped, and lookups by
- * id ({@code get}, {@code listById}) are not scoped, matching the other plugin data services. Plugins acting on behalf of an
- * integration should pass the integration's account, for example {@code new DataQuery(integration.account)}.
- * Query parameters that steer view columns, lookups, projections or sorting are ignored.
+ * a master tenant sees every tenant, a subtenant sees only itself. A query with neither returns no tenants, so
+ * {@code list()} with no arguments is always empty. Lookups by id ({@code get}, {@code listById}) are not scoped, matching
+ * the other plugin data services. Plugins acting on behalf of an integration should pass the integration's account, for
+ * example {@code new DataQuery(integration.account)}.
+ * <p>
+ * The only accepted query parameters are {@code mode} ({@code query} or {@code count}) and {@code isExport}; any other
+ * parameter, a {@code group(...)} or {@code stats(...)} phrase, or a filter, sort or projection on a credential field
+ * throws {@link IllegalArgumentException}.
  *
  * <p><strong>Example (Groovy):</strong></p>
  * <pre>{@code
