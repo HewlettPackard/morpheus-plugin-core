@@ -104,6 +104,11 @@ public class OptionType extends MorpheusModel implements IModelUuidCodeName {
 	 **/
 	protected String requireOnCode;
 	/**
+	 * Controls when this optionType is editable
+	 * Format and match behavior are the same as visibleOnCode and requireOnCode.
+	 */
+	protected String enableOnCode;
+	/**
 	 * Controls when this optionType is visible
 	 * Format is 'fieldName:regex'. e.g. 'config.haMode:ACTIVE_STANDBY'
 	 * Where fieldName is the full name of another input on the form and regex is a
@@ -982,6 +987,15 @@ public class OptionType extends MorpheusModel implements IModelUuidCodeName {
 	public void setRequireOnCode(String requireOnCode) {
 		this.requireOnCode = requireOnCode;
 		markDirty("requireOnCode", requireOnCode, this.requireOnCode);
+	}
+
+	public String getEnableOnCode() {
+		return enableOnCode;
+	}
+
+	public void setEnableOnCode(String enableOnCode) {
+		this.enableOnCode = enableOnCode;
+		markDirty("enableOnCode", enableOnCode, this.enableOnCode);
 	}
 
 	public String getVisibleOnCode() {
