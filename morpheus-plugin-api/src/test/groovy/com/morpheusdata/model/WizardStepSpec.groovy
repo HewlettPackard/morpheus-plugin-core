@@ -24,4 +24,20 @@ class WizardStepSpec extends Specification {
 		step.dirtyProperties.contains("hideStepName")
 		step.dirtyPropertyValues.get("hideStepName") == true
 	}
+
+	void "displayOrder defaults to null and marks property dirty"() {
+		given:
+		WizardStep step = new WizardStep()
+
+		expect:
+		step.displayOrder == null
+
+		when:
+		step.setDisplayOrder(3)
+
+		then:
+		step.displayOrder == 3
+		step.dirtyProperties.contains("displayOrder")
+		step.dirtyPropertyValues.get("displayOrder") == 3
+	}
 }
