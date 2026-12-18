@@ -71,7 +71,10 @@ public interface MorpheusAdminService {
 	/**
 	 * Returns the Account Service for read-only tenant lookups asynchronously (reactive).
 	 * @return an instance of the implementation of the {@link MorpheusAccountService}
+	 * @throws UnsupportedOperationException if the appliance does not provide this service
 	 * @since 1.7.0
 	 */
-	MorpheusAccountService getAccount();
+	default MorpheusAccountService getAccount() {
+		throw new UnsupportedOperationException("Account service is not available on this appliance");
+	}
 }
