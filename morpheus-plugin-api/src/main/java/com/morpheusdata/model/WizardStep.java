@@ -30,6 +30,7 @@ public class WizardStep extends MorpheusModel {
 	protected String code;
 	protected String name;
 	protected String description;
+	protected Integer displayOrder;
 	protected Boolean hideStepName = false;
 	protected List<OptionType> optionTypes;
 	protected List<OptionTypeFieldGroup> optionTypeFieldGroups;
@@ -98,6 +99,25 @@ public class WizardStep extends MorpheusModel {
 	public void setDescription(String description) {
 		this.description = description;
 		markDirty("description", description);
+	}
+
+	/**
+	 * Returns the provider-defined display position for this step.
+	 *
+	 * @return display order, or null when the provider position is authoritative
+	 */
+	public Integer getDisplayOrder() {
+		return displayOrder;
+	}
+
+	/**
+	 * Sets the provider-defined display position for this step.
+	 *
+	 * @param displayOrder display order
+	 */
+	public void setDisplayOrder(Integer displayOrder) {
+		this.displayOrder = displayOrder;
+		markDirty("displayOrder", displayOrder);
 	}
 
 	/**
