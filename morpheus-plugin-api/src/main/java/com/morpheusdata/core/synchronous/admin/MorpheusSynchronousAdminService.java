@@ -35,4 +35,14 @@ public interface MorpheusSynchronousAdminService {
 	MorpheusSynchronousPluginService getPlugin();
 
 	MorpheusSynchronousPackageService getPackage();
+
+	/**
+	 * Returns the Account Service for read-only tenant lookups synchronously.
+	 * @return an instance of the implementation of the {@link MorpheusSynchronousAccountService}
+	 * @throws UnsupportedOperationException if the appliance does not provide this service
+	 * @since 1.7.0
+	 */
+	default MorpheusSynchronousAccountService getAccount() {
+		throw new UnsupportedOperationException("Account service is not available on this appliance");
+	}
 }
