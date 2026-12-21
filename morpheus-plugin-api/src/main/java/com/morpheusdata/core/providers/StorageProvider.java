@@ -87,6 +87,20 @@ public interface StorageProvider extends PluginProvider,UIExtensionProvider {
 	 */
 	ServiceResponse refreshStorageServer(StorageServer storageServer, Map opts);
 
+	/**
+	 * Called on a best-effort basis after a storage server has been removed and its deletion committed.
+	 * The server is a snapshot captured before deletion and cannot be reloaded from inventory.
+	 * Failures do not undo the deletion and are not automatically retried.
+	 *
+	 * @param storageServer snapshot of the deleted storage server
+	 * @param opts options passed to the deletion request
+	 * @return success if cleanup succeeded or was not needed
+	 * @since 1.7.0
+	 */
+	default ServiceResponse postDeleteStorageServer(StorageServer storageServer, Map opts) {
+		return ServiceResponse.success();
+	}
+
 
 	/**
 	 * Integration details provided to your rendering engine
